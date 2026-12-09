@@ -1,0 +1,21 @@
+# Entorno Python
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# Vídeo y fotogramas temporales (pesados y regenerables)
+data/frames/
+*.mp4
+*.mkv
+*.webm
+*.part
+
+# Frontend
+web/node_modules/
+web/dist/
+
+# Sistema y secretos
+.DS_Store
+.env
+.env.*
