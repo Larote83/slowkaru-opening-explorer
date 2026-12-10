@@ -1,0 +1,337 @@
+import { useMemo, useState } from 'react';
+import { Chess } from 'chess.js';
+import type { Key } from 'chessground/types';
+import { ChevronLeft, ChevronRight, Copy, RotateCcw, RotateCw } from 'lucide-react';
+import type { Appearance, EpdIndex } from '../types';
+import { canonicalEpd } from '../utils/chessHelpers';
+import { ChessgroundBoard } from './ChessgroundBoard';
+import { GameCard } from './GameCard';
+
+interface OpeningExplorerTabProps {
+  appearancesById: Map<number, Appearance>;
+  epdIndex: EpdIndex;
+  onOpenBoard: (item: Appearance) => void;
+}
+
+const QUICK_LINES = [
+  { label: 'Caro-Kann (1.e4 c6)', moves: ['e4', 'c6'] },
+  { label: 'Siciliana (1.e4 c5)', moves: ['e4', 'c5'] },
+  { label: 'Vienesa (1.e4 e5 2.Nc3)', moves: ['e4', 'e5', 'Nc3'] },
+  { label: 'Ruy López (1.e4 e5 2.Nf3 Nc6 3.Bb5)', moves: ['e4', 'e5', 'Nf3', 'Nc6', 'Bb5'] },
+  { label: 'Escocesa (1.e4 e5 2.Nf3 Nc6 3.d4)', moves: ['e4', 'e5', 'Nf3', 'Nc6', 'd4'] },
+  { label: 'Sistema Londres (1.d4 d5 2.Bf4)', moves: ['d4', 'd5', 'Bf4'] },
+  { label: 'India de Rey (1.d4 Nf6 2.c4 g6)', moves: ['d4', 'Nf6', 'c4', 'g6'] },
+];
+
+export function OpeningExplorerTab({
+  appearancesById,
+  epdIndex,
+  onOpenBoard,
+}: OpeningExplorerTabProps) {
+  const [baseFen, setBaseFen] = useState<string>(new Chess().fen());
+  const [historySan, setHistorySan] = useState<string[]>([]);
+  const [cursor, setCursor] = useState<number>(0);
+  const [orientation, setOrientation] = useState<'white' | 'black'>('white');
+  const [colorFilter, setColorFilter] = useState<string>('');
+  const [maxOppElo, setMaxOppElo] = useState<string>('');
+  const [seqInput, setSeqInput] = useState<string>('');
+  const [fenInput, setFenInput] = useState<string>('');
+  const [inputErr, setInputErr] = useState<string>('');
+  const [copiedMsg, setCopiedMsg] = useState<string>('');
+
+  const { chess, lastMove } = useMemo(() => {
+    const c = new Chess(baseFen);
+    let lm: [Key, Key] | undefined;
+    for (let i = 0; i < cursor && i < historySan.length; i++) {
+      try {
+        const res = c.move(historySan[i]);
+        if (res) lm = [res.from as Key, res.to as Key];
+      } catch {
+        break;
+      }
+    }
+    return { chess: c, lastMove: lm };
+  }, [baseFen, historySan, cursor]);
+
+  const currentEpd = useMemo(() => canonicalEpd(chess), [chess]);
+  const entry = epdIndex[currentEpd];
+
+  const matchingAppearances = useMemo(() => {
+    if (!entry) return [];
+    const maxEloNum = maxOppElo ? parseInt(maxOppElo, 10) : null;
+    return entry.a
+      .map((id) => appearancesById.get(id))
+      .filter((a): a is Appearance => {
+        if (!a) return false;
+        if (colorFilter && a.hikaru_color !== colorFilter) return false;
+        if (maxEloNum !== null && a.opponent_elo !== null && a.opponent_elo > maxEloNum) return false;
+        return true;
+      });
+  }, [entry, appearancesById, colorFilter, maxOppElo]);
+
+  const continuations = useMemo(() => {
+    if (!entry) return [];
+    return Object.entries(entry.m).sort((a, b) => b[1].n - a[1].n);
+  }, [entry]);
+
+  function pushSan(san: string) {
+    setInputErr('');
+    const test = new Chess(chess.fen());
+    try {
+      const mv = test.move(san);
+      if (!mv) return;
+      const nextHist = [...historySan.slice(0, cursor), mv.san];
+      setHistorySan(nextHist);
+      setCursor(nextHist.length);
+    } catch {
+      setInputErr(`Jugada ilegal: ${san}`);
+    }
+  }
+
+  function handleBoardMove(from: string, to: string) {
+    setInputErr('');
+    const test = new Chess(chess.fen());
+    try {
+      const mv = test.move({ from, to, promotion: 'q' });
+      if (!mv) return;
+      const nextHist = [...historySan.slice(0, cursor), mv.san];
+      setHistorySan(nextHist);
+      setCursor(nextHist.length);
+    } catch {
+      // ignore illegal drag
+    }
+  }
+
+  function loadSequence(raw: string) {
+    setInputErr('');
+    const tokens = raw
+      .replace(/\{[^}]*\}/g, ' ')
+      .replace(/\d+\.(\.\.)?/g, ' ')
+      .trim()
+      .split(/\s+/)
+      .filter((t) => t && !['1-0', '0-1', '1/2-1/2', '*'].includes(t));
+    const c = new Chess();
+    const played: string[] = [];
+    for (const tok of tokens) {
+      try {
+        const res = c.move(tok);
+        if (!res) throw new Error(tok);
+        played.push(res.san);
+      } catch {
+        setInputErr(`No se pudo aplicar "${tok}" en la secuencia.`);
+        return;
+      }
+    }
+    setBaseFen(new Chess().fen());
+    setHistorySan(played);
+    setCursor(played.length);
+  }
+
+  function loadFen(raw: string) {
+    setInputErr('');
+    const trimmed = raw.trim();
+    if (!trimmed) return;
+    const parts = trimmed.split(/\s+/);
+    const fullFen = parts.length === 4 ? `${trimmed} 0 1` : trimmed;
+    try {
+      const c = new Chess(fullFen);
+      setBaseFen(c.fen());
+      setHistorySan([]);
+      setCursor(0);
+    } catch {
+      setInputErr('FEN o EPD inválido. Ejemplo: rnbqkbnr/pp1ppppp/2p5/8/4P3/8/PPPP1PPP/RNBQKBNR w KQkq -');
+    }
+  }
+
+  function resetBoard() {
+    setBaseFen(new Chess().fen());
+    setHistorySan([]);
+    setCursor(0);
+    setInputErr('');
+  }
+
+  function copyEpd() {
+    navigator.clipboard?.writeText(currentEpd);
+    setCopiedMsg('EPD copiado');
+    setTimeout(() => setCopiedMsg(''), 1800);
+  }
+
+  return (
+    <section className="explorer-layout">
+      <div className="explorer-left">
+        <div className="panel">
+          <div className="panel-title-row">
+            <h2>Tablero interactivo (con transposiciones)</h2>
+            <span className="badge badge-info">EPD 4 campos</span>
+          </div>
+
+          <ChessgroundBoard
+            fen={chess.fen()}
+            orientation={orientation}
+            interactive={true}
+            lastMove={lastMove}
+            onMove={handleBoardMove}
+          />
+
+          <div className="board-controls">
+            <button type="button" className="btn btn-ghost" onClick={resetBoard} title="Reiniciar">
+              <RotateCcw size={15} /> Reiniciar
+            </button>
+            <button
+              type="button"
+              className="btn btn-ghost"
+              onClick={() => setCursor((c) => Math.max(0, c - 1))}
+              disabled={cursor === 0}
+            >
+              <ChevronLeft size={16} />
+            </button>
+            <button
+              type="button"
+              className="btn btn-ghost"
+              onClick={() => setCursor((c) => Math.min(historySan.length, c + 1))}
+              disabled={cursor >= historySan.length}
+            >
+              <ChevronRight size={16} />
+            </button>
+            <button
+              type="button"
+              className="btn btn-ghost"
+              onClick={() => setOrientation((o) => (o === 'white' ? 'black' : 'white'))}
+            >
+              <RotateCw size={15} /> Girar
+            </button>
+          </div>
+
+          <div className="quick-lines">
+            {QUICK_LINES.map((ql) => (
+              <button
+                key={ql.label}
+                type="button"
+                className="chip-btn"
+                onClick={() => loadSequence(ql.moves.join(' '))}
+              >
+                {ql.label}
+              </button>
+            ))}
+          </div>
+
+          <div className="explorer-inputs">
+            <div className="input-row">
+              <input
+                value={seqInput}
+                onChange={(e) => setSeqInput(e.target.value)}
+                placeholder="Secuencia SAN (ej. 1.e4 c6 2.d4 d5)"
+                onKeyDown={(e) => e.key === 'Enter' && loadSequence(seqInput)}
+              />
+              <button type="button" className="btn btn-secondary" onClick={() => loadSequence(seqInput)}>
+                Cargar jugadas
+              </button>
+            </div>
+            <div className="input-row">
+              <input
+                value={fenInput}
+                onChange={(e) => setFenInput(e.target.value)}
+                placeholder="Importar FEN o EPD de 4 campos"
+                onKeyDown={(e) => e.key === 'Enter' && loadFen(fenInput)}
+              />
+              <button type="button" className="btn btn-secondary" onClick={() => loadFen(fenInput)}>
+                Importar FEN
+              </button>
+            </div>
+            {inputErr && <div className="error-inline">{inputErr}</div>}
+          </div>
+
+          <div className="epd-bar">
+            <code className="epd-code">{currentEpd}</code>
+            <button type="button" className="btn btn-ghost btn-xs" onClick={copyEpd}>
+              <Copy size={13} /> {copiedMsg || 'Copiar EPD'}
+            </button>
+          </div>
+        </div>
+
+        <div className="panel">
+          <h3>Continuaciones jugadas en Slowkaru ({continuations.length})</h3>
+          {historySan.length > 0 && (
+            <div className="current-line-box">
+              {historySan.slice(0, cursor).map((s, i) => (
+                <button
+                  key={i}
+                  type="button"
+                  className="move-chip"
+                  onClick={() => setCursor(i + 1)}
+                >
+                  {i % 2 === 0 ? `${Math.floor(i / 2) + 1}. ` : ''}
+                  {s}
+                </button>
+              ))}
+            </div>
+          )}
+          {continuations.length === 0 ? (
+            <p className="muted-sm">No hay continuaciones registradas desde esta posición.</p>
+          ) : (
+            <div className="cont-list">
+              {continuations.map(([san, info]) => {
+                const totalHere = entry ? entry.a.length : 1;
+                const pct = Math.round((info.n / Math.max(1, totalHere)) * 100);
+                return (
+                  <button
+                    key={san}
+                    type="button"
+                    className="cont-row"
+                    onClick={() => pushSan(san)}
+                  >
+                    <span className="cont-san">{san}</span>
+                    <div className="cont-bar-track">
+                      <div className="cont-bar-fill" style={{ width: `${pct}%` }} />
+                    </div>
+                    <span className="cont-count">{info.n} {info.n === 1 ? 'partida' : 'partidas'}</span>
+                  </button>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      </div>
+
+      <div className="explorer-right">
+        <div className="panel">
+          <div className="panel-title-row">
+            <h2>Partidas que alcanzan esta posición ({matchingAppearances.length})</h2>
+            <div className="inline-filters">
+              <select value={colorFilter} onChange={(e) => setColorFilter(e.target.value)}>
+                <option value="">Cualquier color</option>
+                <option value="white">Hikaru con blancas</option>
+                <option value="black">Hikaru con negras</option>
+              </select>
+              <select value={maxOppElo} onChange={(e) => setMaxOppElo(e.target.value)}>
+                <option value="">Cualquier ELO rival</option>
+                <option value="800">Rival ≤ 800</option>
+                <option value="1000">Rival ≤ 1000</option>
+                <option value="1400">Rival ≤ 1400</option>
+                <option value="1800">Rival ≤ 1800</option>
+              </select>
+            </div>
+          </div>
+
+          {matchingAppearances.length === 0 ? (
+            <div className="empty-box">
+              Ninguna partida jugada de Slowkaru alcanza exactamente esta posición con los filtros actuales.
+              Prueba a retroceder una jugada o quitar el filtro de color/ELO.
+            </div>
+          ) : (
+            <div className="cards-stack">
+              {matchingAppearances.slice(0, 60).map((item) => (
+                <GameCard key={item.appearance_id} item={item} onOpenBoard={onOpenBoard} />
+              ))}
+              {matchingAppearances.length > 60 && (
+                <div className="muted-sm">
+                  Mostrando las primeras 60 de {matchingAppearances.length} partidas. Avanza jugadas en el tablero para afinar la posición.
+                </div>
+              )}
+            </div>
+          )}
+        </div>
+      </div>
+    </section>
+  );
+}

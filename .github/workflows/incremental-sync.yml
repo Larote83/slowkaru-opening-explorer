@@ -1,0 +1,133 @@
+name: Slowkaru Incremental Sync & GitHub Pages Build
+
+on:
+  schedule:
+    # Weekly sync every Monday at 07:00 UTC (no secrets required)
+    - cron: '0 7 * * 1'
+  workflow_dispatch:
+    inputs:
+      skip_subs:
+        description: 'Skip YouTube subtitle downloads (avoid timedtext 429 on CI)'
+        required: false
+        default: true
+        type: boolean
+      run_cv:
+        description: 'Run OpenCV video matching on newly discovered episodes'
+        required: false
+        default: true
+        type: boolean
+      deploy_pages:
+        description: 'Deploy built web/dist to GitHub Pages'
+        required: false
+        default: false
+        type: boolean
+
+permissions:
+  contents: write
+  pull-requests: write
+  pages: write
+  id-token: write
+
+jobs:
+  incremental-sync:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+          cache-dependency-path: 'web/package-lock.json'
+
+      - name: Install system dependencies (ffmpeg, sqlite3)
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg sqlite3
+
+      - name: Install Python dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Initialize SQLite DB if missing
+        run: |
+          if [ ! -f data/slowkaru.db ]; then
+            mkdir -p data
+            sqlite3 data/slowkaru.db < db/schema.sql
+          fi
+
+      - name: Sync YouTube playlist and @GMHikaru channel incrementally
+        run: |
+          if [ "${{ inputs.skip_subs }}" = "false" ]; then
+            python pipeline/01_sync_youtube.py --sub-pause 12
+          else
+            python pipeline/01_sync_youtube.py --skip-subs
+          fi
+
+      - name: Sync Chess.com monthly archives, Lichess openings, and study PGN
+        run: python pipeline/02_sync_chesscom_openings.py
+
+      - name: Match only newly discovered pending episodes incrementally
+        run: |
+          if [ "${{ inputs.run_cv }}" = "false" ]; then
+            python pipeline/03_match_video_games.py --all-pending --no-cv
+          else
+            python pipeline/03_match_video_games.py --all-pending --workers 2
+          fi
+
+      - name: Run automated coverage audit and export static web data
+        run: |
+          python pipeline/04_audit_coverage.py
+          python pipeline/04_export_and_audit.py
+
+      - name: Run automated test suite
+        run: pytest -v
+
+      - name: Install web dependencies and build static site
+        working-directory: web
+        run: |
+          npm ci
+          npm run build
+
+      - name: Upload GitHub Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: web/dist
+
+      - name: Open Pull Request if dataset or exports changed
+        uses: peter-evans/create-pull-request@v7
+        with:
+          branch: chore/incremental-slowkaru-sync
+          commit-message: 'chore: incremental Slowkaru dataset sync and web export'
+          title: 'Actualización incremental de episodios y datos de Slowkaru'
+          body: |
+            Sincronización automática incremental de Master Slowkaru:
+            - Nuevos episodios detectados en la playlist oficial y `@GMHikaru`.
+            - Actualización de archivos mensuales de `ch355isgrt` en Chess.com.
+            - Emparejamiento incremental, auditoría de cobertura y exportación a `web/public/data/`.
+            - Cualquier episodio nuevo o aparición dudosa queda registrada como pendiente en `issues` para revisión en `pipeline/review_server.py` (nunca promovida automáticamente a `verified`).
+          add-paths: |
+            data/slowkaru.db
+            data/raw/chesscom/*.json
+            data/raw/youtube/*.info.json
+            web/public/data/
+
+  deploy-pages:
+    if: github.event_name == 'workflow_dispatch' && inputs.deploy_pages == true
+    needs: incremental-sync
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

@@ -1,0 +1,262 @@
+import { useEffect, useState } from 'react';
+import { Bookmark, Plus, RotateCcw, Trash2 } from 'lucide-react';
+import type { Appearance, FamilyCatalogItem, RepertoireItem } from '../types';
+import { GameCard } from './GameCard';
+
+interface RepertoireTabProps {
+  appearances: Appearance[];
+  familiesCatalog: FamilyCatalogItem[];
+  onOpenBoard: (item: Appearance) => void;
+}
+
+const STORAGE_KEY = 'slowkaru_personal_repertoire_v1';
+
+const DEFAULT_PRESET: RepertoireItem[] = [
+  {
+    id: 'preset-ruy-lopez',
+    label: 'Ruy López con blancas (600–1000)',
+    family_en: 'Ruy Lopez',
+    family_es: 'Apertura Española (Ruy López)',
+    hikaru_color: 'white',
+    min_opp_elo: 600,
+    max_opp_elo: 1000,
+    notes: 'Preset opcional principiante/intermedio (~750 Chess.com)',
+  },
+  {
+    id: 'preset-vienna',
+    label: 'Apertura Vienesa con blancas (600–1000)',
+    family_en: 'Vienna Game',
+    family_es: 'Apertura Vienesa',
+    hikaru_color: 'white',
+    min_opp_elo: 600,
+    max_opp_elo: 1000,
+    notes: 'Ideal contra 1...e5 a nivel iniciación/intermedio',
+  },
+  {
+    id: 'preset-caro-kann',
+    label: 'Caro-Kann con negras contra e4 (600–1000)',
+    family_en: 'Caro-Kann Defense',
+    family_es: 'Defensa Caro-Kann',
+    hikaru_color: 'black',
+    min_opp_elo: 600,
+    max_opp_elo: 1000,
+    notes: 'Estructura sólida contra 1.e4',
+  },
+  {
+    id: 'preset-kid',
+    label: 'India de Rey con negras contra d4 (600–1000)',
+    family_en: "King's Indian Defense",
+    family_es: 'Defensa India de Rey',
+    hikaru_color: 'black',
+    min_opp_elo: 600,
+    max_opp_elo: 1000,
+    notes: 'Esquema temático con negras frente a 1.d4',
+  },
+];
+
+export function RepertoireTab({
+  appearances,
+  familiesCatalog,
+  onOpenBoard,
+}: RepertoireTabProps) {
+  const [items, setItems] = useState<RepertoireItem[]>(() => {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed)) return parsed;
+      }
+    } catch {
+      // ignore storage errors
+    }
+    return DEFAULT_PRESET;
+  });
+
+  const [selectedId, setSelectedId] = useState<string>(items[0]?.id || '');
+  const [ignoreEloLimit, setIgnoreEloLimit] = useState<boolean>(false);
+
+  // Add new repertoire line form
+  const [newFam, setNewFam] = useState<string>('Scotch Game');
+  const [newColor, setNewColor] = useState<'white' | 'black'>('white');
+  const [newMinElo, setNewMinElo] = useState<string>('600');
+  const [newMaxElo, setNewMaxElo] = useState<string>('1000');
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
+    } catch {
+      // ignore storage errors
+    }
+  }, [items]);
+
+  const played = appearances.filter((a) => a.appearance_type === 'played' && a.game_uid !== null);
+
+  function matchForLine(line: RepertoireItem, relaxElo: boolean): Appearance[] {
+    return played.filter((a) => {
+      if (a.family_en !== line.family_en) return false;
+      if (a.hikaru_color !== line.hikaru_color) return false;
+      if (!relaxElo) {
+        if (line.min_opp_elo !== null && (a.opponent_elo === null || a.opponent_elo < line.min_opp_elo)) {
+          return false;
+        }
+        if (line.max_opp_elo !== null && (a.opponent_elo === null || a.opponent_elo > line.max_opp_elo)) {
+          return false;
+        }
+      }
+      return true;
+    });
+  }
+
+  function addLine() {
+    const meta = familiesCatalog.find((f) => f.family_en === newFam);
+    const minE = newMinElo ? parseInt(newMinElo, 10) : null;
+    const maxE = newMaxElo ? parseInt(newMaxElo, 10) : null;
+    const item: RepertoireItem = {
+      id: `custom-${Date.now()}`,
+      label: `${meta ? meta.family_es : newFam} (${newColor === 'white' ? 'Blancas' : 'Negras'}${minE || maxE ? `, ${minE ?? 0}–${maxE ?? '∞'}` : ''})`,
+      family_en: newFam,
+      family_es: meta ? meta.family_es : newFam,
+      hikaru_color: newColor,
+      min_opp_elo: minE,
+      max_opp_elo: maxE,
+    };
+    setItems((prev) => [...prev, item]);
+    setSelectedId(item.id);
+  }
+
+  function removeLine(id: string) {
+    setItems((prev) => {
+      const next = prev.filter((x) => x.id !== id);
+      if (selectedId === id) setSelectedId(next[0]?.id || '');
+      return next;
+    });
+  }
+
+  function resetPreset() {
+    setItems(DEFAULT_PRESET);
+    setSelectedId(DEFAULT_PRESET[0].id);
+  }
+
+  const activeLine = items.find((x) => x.id === selectedId) || items[0] || null;
+  const activeMatches = activeLine ? matchForLine(activeLine, ignoreEloLimit) : [];
+  const allEloMatches = activeLine ? matchForLine(activeLine, true) : [];
+
+  return (
+    <section className="repertoire-layout">
+      <div className="panel">
+        <div className="panel-title-row">
+          <h2><Bookmark size={17} /> Mi repertorio personal</h2>
+          <button type="button" className="btn btn-ghost btn-xs" onClick={resetPreset}>
+            <RotateCcw size={13} /> Restaurar preset 600–1000
+          </button>
+        </div>
+        <p className="muted-sm">
+          Guardado automáticamente en tu navegador (<code>localStorage</code>). Este repertorio solo
+          personaliza accesos rápidos de estudio y no oculta ninguna partida del resto del explorador.
+        </p>
+
+        <div className="rep-list">
+          {items.map((line) => {
+            const countStrict = matchForLine(line, false).length;
+            const countAll = matchForLine(line, true).length;
+            return (
+              <div
+                key={line.id}
+                className={`rep-item ${activeLine?.id === line.id ? 'active' : ''}`}
+                onClick={() => setSelectedId(line.id)}
+              >
+                <div className="rep-item-main">
+                  <strong>{line.label}</strong>
+                  <div className="muted-sm">
+                    {line.hikaru_color === 'white' ? '♔ Blancas' : '♚ Negras'} ·{' '}
+                    <b>{countStrict}</b> en rango ELO ({countAll} en toda la serie)
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  className="icon-btn"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    removeLine(line.id);
+                  }}
+                  aria-label="Eliminar"
+                >
+                  <Trash2 size={14} />
+                </button>
+              </div>
+            );
+          })}
+        </div>
+
+        <div className="rep-add-box">
+          <h4>Añadir apertura al repertorio</h4>
+          <div className="rep-add-grid">
+            <select value={newFam} onChange={(e) => setNewFam(e.target.value)}>
+              {familiesCatalog.map((f) => (
+                <option key={f.family_en} value={f.family_en}>
+                  {f.family_es} ({f.count})
+                </option>
+              ))}
+            </select>
+            <select value={newColor} onChange={(e) => setNewColor(e.target.value as 'white' | 'black')}>
+              <option value="white">Hikaru con blancas</option>
+              <option value="black">Hikaru con negras</option>
+            </select>
+            <input type="number" value={newMinElo} onChange={(e) => setNewMinElo(e.target.value)} placeholder="ELO mín" />
+            <input type="number" value={newMaxElo} onChange={(e) => setNewMaxElo(e.target.value)} placeholder="ELO máx" />
+            <button type="button" className="btn btn-primary" onClick={addLine}>
+              <Plus size={14} /> Añadir
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div className="panel">
+        {activeLine ? (
+          <>
+            <div className="panel-title-row">
+              <div>
+                <h2>{activeLine.label}</h2>
+                <div className="muted-sm">
+                  {activeLine.family_es} ({activeLine.family_en}) ·{' '}
+                  {activeMatches.length} partidas mostradas ({allEloMatches.length} en todos los niveles)
+                </div>
+              </div>
+              <label className="checkbox-label">
+                <input
+                  type="checkbox"
+                  checked={ignoreEloLimit}
+                  onChange={(e) => setIgnoreEloLimit(e.target.checked)}
+                />
+                Mostrar todos los ELOs ({allEloMatches.length})
+              </label>
+            </div>
+
+            {activeMatches.length === 0 ? (
+              <div className="empty-box">
+                No hay partidas de <b>{activeLine.family_es}</b> con{' '}
+                {activeLine.hikaru_color === 'white' ? 'blancas' : 'negras'} dentro del rango{' '}
+                {activeLine.min_opp_elo ?? 0}–{activeLine.max_opp_elo ?? '∞'} ELO.
+                {allEloMatches.length > 0 && (
+                  <div style={{ marginTop: 10 }}>
+                    <button type="button" className="btn btn-secondary" onClick={() => setIgnoreEloLimit(true)}>
+                      Ver las {allEloMatches.length} partidas de esta apertura en todos los ELOs
+                    </button>
+                  </div>
+                )}
+              </div>
+            ) : (
+              <div className="cards-stack">
+                {activeMatches.map((a) => (
+                  <GameCard key={a.appearance_id} item={a} onOpenBoard={onOpenBoard} />
+                ))}
+              </div>
+            )}
+          </>
+        ) : (
+          <div className="empty-box">Añade una apertura a tu repertorio para comenzar.</div>
+        )}
+      </div>
+    </section>
+  );
+}
