@@ -25,11 +25,36 @@ AUDIT_CATEGORIES = (
     "audit_long_gap",
     "audit_overlap",
     "audit_order_jump",
+    "audit_timestamp",
     "audit_not_found_game",
     "audit_duplicate_game_uid",
     "audit_zero_appearances",
     "audit_opening_incomplete",
 )
+
+
+TIMESTAMP_FIELDS = (
+    "introduction_start_sec", "game_start_sec", "first_move_sec",
+    "game_end_sec", "analysis_start_sec", "analysis_end_sec",
+)
+END_FIELDS = {"game_end_sec", "analysis_end_sec"}
+
+
+def timestamp_problems(appearance: sqlite3.Row, duration: int) -> list[str]:
+    """Describe marks outside the video or earlier than the previous known mark."""
+    problems = []
+    previous_field = None
+    previous_stamp = None
+    for field in TIMESTAMP_FIELDS:
+        stamp = appearance[field]
+        if stamp is None:
+            continue
+        if stamp < 0 or (duration > 0 and (stamp > duration or (stamp == duration and field not in END_FIELDS))):
+            problems.append(f"{field}={stamp}s fuera del vídeo ({duration}s)")
+        if previous_stamp is not None and stamp < previous_stamp:
+            problems.append(f"{field}={stamp}s anterior a {previous_field}={previous_stamp}s")
+        previous_field, previous_stamp = field, stamp
+    return problems
 
 
 def fmt_mmss(sec: int | None) -> str:
@@ -84,6 +109,7 @@ def run_audit(db_path: Path = DB_PATH, gap_threshold_sec: int = 240, mark_audite
         gap_issues = []
         overlap_issues = []
         order_issues = []
+        timestamp_issues = []
         not_found_issues = []
         dup_uid_issues = []
         zero_app_episodes = []
@@ -120,6 +146,17 @@ def run_audit(db_path: Path = DB_PATH, gap_threshold_sec: int = 240, mark_audite
             # Build covered intervals [start, end] including analysis
             intervals: list[tuple[int, int, sqlite3.Row]] = []
             for a in ep_apps:
+                problems = timestamp_problems(a, dur)
+                if problems:
+                    msg = f"{lbl} #{a['appearance_order']} · " + " / ".join(problems)
+                    timestamp_issues.append(msg)
+                    conn.execute(
+                        """
+                        INSERT INTO issues (video_id, appearance_id, severity, category, description)
+                        VALUES (?, ?, 'warning', 'audit_timestamp', ?)
+                        """,
+                        (vid, a["appearance_id"], msg),
+                    )
                 st = a["introduction_start_sec"] if a["introduction_start_sec"] is not None else a["game_start_sec"]
                 if st is None:
                     st = 0
@@ -318,6 +355,7 @@ def run_audit(db_path: Path = DB_PATH, gap_threshold_sec: int = 240, mark_audite
                 "long_gaps_gt_240s": len(gap_issues),
                 "overlaps": len(overlap_issues),
                 "order_jumps": len(order_issues),
+                "invalid_timestamps": len(timestamp_issues),
                 "not_found_or_third_party_no_uid": len(not_found_issues),
                 "duplicate_game_uids": len(dup_uid_issues),
                 "incomplete_openings": len(incomplete_openings),
@@ -326,6 +364,7 @@ def run_audit(db_path: Path = DB_PATH, gap_threshold_sec: int = 240, mark_audite
             "duplicate_game_uids": dup_uid_issues,
             "long_gaps": gap_issues,
             "overlaps": overlap_issues,
+            "timestamp_issues": timestamp_issues,
             "not_found_details": not_found_issues,
             "unused_in_series_period": [dict(g) for g in unused_in_series_period],
         }

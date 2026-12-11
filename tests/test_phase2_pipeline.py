@@ -324,6 +324,11 @@ def test_phase3_full_series_audit_and_opening_completeness(tmp_path, new_episode
             expected_audited = snapshot.execute(
                 "SELECT COUNT(*) FROM episodes WHERE processing_status IN ('audited', 'matched')"
             ).fetchone()[0]
+            if new_episode:
+                snapshot.execute(
+                    "UPDATE video_appearances SET first_move_sec = 10, analysis_start_sec = 8 WHERE video_id = 'test-new-ep'"
+                )
+                snapshot.commit()
 
     report = a04.run_audit(db_path=db)
     assert report["episodes_total"] == expected_total
@@ -331,6 +336,11 @@ def test_phase3_full_series_audit_and_opening_completeness(tmp_path, new_episode
     assert report["audit_counts"]["zero_appearance_episodes"] == 0
     assert report["audit_counts"]["order_jumps"] == 0
     assert report["audit_counts"]["incomplete_openings"] == 0
+    if new_episode:
+        issue = next(msg for msg in report["timestamp_issues"] if msg.startswith("#nuevo"))
+        assert "first_move_sec=10s fuera del vídeo" in issue
+        assert "analysis_start_sec=8s anterior a game_end_sec=10s" in issue
+        assert "game_end_sec=10s fuera del vídeo" not in issue
     assert report["games_unique_matched_in_videos"] >= 200
     # Strict rule: nothing auto-promoted to verified / verified_exact without human review
     verified_count = report["appearances_by_match_status"].get("verified", 0)
