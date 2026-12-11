@@ -58,6 +58,8 @@ npm --prefix web ci
 
 No se requieren credenciales, API keys ni servicios de pago.
 
+La tarea semanal usa `requirements-ci.txt` para repetir exactamente las versiones de Python 3.12. Cuando cambie `requirements.txt`, actualiza también el archivo de la tarea con `uv pip compile --python-version 3.12 --python-platform x86_64-manylinux_2_28 requirements.txt -o requirements-ci.txt` y pasa las pruebas.
+
 ---
 
 ## Flujo de ejecución por fases
