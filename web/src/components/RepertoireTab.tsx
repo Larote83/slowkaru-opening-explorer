@@ -163,23 +163,19 @@ export function RepertoireTab({
               <div
                 key={line.id}
                 className={`rep-item ${activeLine?.id === line.id ? 'active' : ''}`}
-                onClick={() => setSelectedId(line.id)}
               >
-                <div className="rep-item-main">
+                <button type="button" className="rep-item-main" aria-pressed={activeLine?.id === line.id} onClick={() => setSelectedId(line.id)}>
                   <strong>{line.label}</strong>
-                  <div className="muted-sm">
+                  <span className="muted-sm">
                     {line.hikaru_color === 'white' ? '♔ Blancas' : '♚ Negras'} ·{' '}
                     <b>{countStrict}</b> en rango ELO ({countAll} en toda la serie)
-                  </div>
-                </div>
+                  </span>
+                </button>
                 <button
                   type="button"
                   className="icon-btn"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    removeLine(line.id);
-                  }}
-                  aria-label="Eliminar"
+                  onClick={() => removeLine(line.id)}
+                  aria-label={`Eliminar ${line.label}`}
                 >
                   <Trash2 size={14} />
                 </button>

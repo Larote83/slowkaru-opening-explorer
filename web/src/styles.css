@@ -633,7 +633,19 @@ input:focus, select:focus {
   border-radius: 9px;
   border: 1px solid var(--border);
   background: #0d1728;
+}
+.rep-item-main {
+  flex: 1;
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+  border: 0;
+  padding: 0;
+  background: transparent;
+  color: var(--text);
+  text-align: left;
   cursor: pointer;
+  overflow-wrap: anywhere;
 }
 .rep-item.active {
   border-color: var(--accent);
