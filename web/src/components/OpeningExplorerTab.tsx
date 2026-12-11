@@ -3,9 +3,9 @@ import { Chess } from 'chess.js';
 import type { Key } from 'chessground/types';
 import { ChevronLeft, ChevronRight, Copy, RotateCcw, RotateCw } from 'lucide-react';
 import type { Appearance, EpdIndex } from '../types';
-import { canonicalEpd } from '../utils/chessHelpers';
+import { canonicalEpd, filteredContinuations } from '../utils/chessHelpers';
 import { ChessgroundBoard } from './ChessgroundBoard';
-import { GameCard } from './GameCard';
+import { GameResults } from './GameResults';
 
 interface OpeningExplorerTabProps {
   appearancesById: Map<number, Appearance>;
@@ -67,15 +67,18 @@ export function OpeningExplorerTab({
       .filter((a): a is Appearance => {
         if (!a) return false;
         if (colorFilter && a.hikaru_color !== colorFilter) return false;
-        if (maxEloNum !== null && a.opponent_elo !== null && a.opponent_elo > maxEloNum) return false;
+        if (maxEloNum !== null && (a.opponent_elo === null || a.opponent_elo > maxEloNum)) return false;
         return true;
       });
   }, [entry, appearancesById, colorFilter, maxOppElo]);
 
   const continuations = useMemo(() => {
     if (!entry) return [];
-    return Object.entries(entry.m).sort((a, b) => b[1].n - a[1].n);
-  }, [entry]);
+    const moves = colorFilter || maxOppElo
+      ? filteredContinuations(currentEpd, entry, matchingAppearances)
+      : Object.entries(entry.m).map(([san, { n }]) => ({ san, n }));
+    return moves.sort((a, b) => b.n - a.n);
+  }, [entry, currentEpd, colorFilter, maxOppElo, matchingAppearances]);
 
   function pushSan(san: string) {
     setInputErr('');
@@ -298,9 +301,8 @@ export function OpeningExplorerTab({
             <p className="muted-sm">No hay continuaciones registradas desde esta posición.</p>
           ) : (
             <div className="cont-list">
-              {continuations.map(([san, info]) => {
-                const totalHere = entry ? entry.a.length : 1;
-                const pct = Math.round((info.n / Math.max(1, totalHere)) * 100);
+              {continuations.map(({ san, n }) => {
+                const pct = Math.round((n / Math.max(1, matchingAppearances.length)) * 100);
                 return (
                   <button
                     key={san}
@@ -312,7 +314,7 @@ export function OpeningExplorerTab({
                     <div className="cont-bar-track">
                       <div className="cont-bar-fill" style={{ width: `${pct}%` }} />
                     </div>
-                    <span className="cont-count">{info.n} {info.n === 1 ? 'partida' : 'partidas'}</span>
+                    <span className="cont-count">{n} {n === 1 ? 'partida' : 'partidas'}</span>
                   </button>
                 );
               })}
@@ -347,16 +349,7 @@ export function OpeningExplorerTab({
               Prueba a retroceder una jugada o quitar el filtro de color/ELO.
             </div>
           ) : (
-            <div className="cards-stack">
-              {matchingAppearances.slice(0, 60).map((item) => (
-                <GameCard key={item.appearance_id} item={item} onOpenBoard={onOpenBoard} />
-              ))}
-              {matchingAppearances.length > 60 && (
-                <div className="muted-sm">
-                  Mostrando las primeras 60 de {matchingAppearances.length} partidas. Avanza jugadas en el tablero para afinar la posición.
-                </div>
-              )}
-            </div>
+            <GameResults items={matchingAppearances} onOpenBoard={onOpenBoard} layout="cards-stack" />
           )}
         </div>
       </div>

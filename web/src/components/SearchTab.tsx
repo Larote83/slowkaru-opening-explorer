@@ -7,7 +7,7 @@ import {
   exportAppearancesPgn,
   exportCollectionPgn,
 } from '../utils/chessHelpers';
-import { GameCard } from './GameCard';
+import { GameResults } from './GameResults';
 
 interface SearchTabProps {
   appearances: Appearance[];
@@ -393,11 +393,7 @@ export function SearchTab({
           No hay partidas que coincidan con estos filtros. Prueba a ampliar el rango de ELO o limpiar los filtros.
         </div>
       ) : (
-        <div className="cards-grid">
-          {filtered.map((item) => (
-            <GameCard key={item.appearance_id} item={item} onOpenBoard={onOpenBoard} />
-          ))}
-        </div>
+        <GameResults items={filtered} onOpenBoard={onOpenBoard} layout="cards-grid" />
       )}
     </section>
   );

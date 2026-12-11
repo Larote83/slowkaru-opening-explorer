@@ -1,15 +1,34 @@
 import { Chess } from 'chess.js';
-import type { Appearance, AppearanceType, MatchStatus, TimestampStatus } from '../types';
+import type { Appearance, AppearanceType, EpdIndexEntry, MatchStatus, TimestampStatus } from '../types';
 
 /**
  * Produce canonical 4-field EPD identical to python-chess `board.epd()`:
  * field 4 (en passant) is kept ONLY if a legal en passant capture exists, otherwise '-'.
  */
 export function canonicalEpd(chess: Chess): string {
-  const parts = chess.fen().split(' ');
-  const hasLegalEp = chess.moves({ verbose: true }).some((m) => m.flags.includes('e'));
-  const ep = hasLegalEp ? parts[3] : '-';
-  return `${parts[0]} ${parts[1]} ${parts[2]} ${ep}`;
+  return chess.fen().split(' ', 4).join(' ');
+}
+
+// Matches the default export depth in pipeline/04_export_and_audit.py.
+const INDEX_MAX_PLY = 40;
+
+export function filteredContinuations(epd: string, entry: EpdIndexEntry, appearances: Appearance[]) {
+  const validMoves = new Map(Object.entries(entry.m).map(([san, move]) => [move.u, san]));
+  const counts = new Map<string, number>();
+  for (const app of appearances) {
+    if (!app.moves_uci) continue;
+    const board = new Chess();
+    const seen = new Set<string>();
+    for (const uci of app.moves_uci.split(/\s+/).slice(0, INDEX_MAX_PLY)) {
+      const san = validMoves.get(uci);
+      if (san && !seen.has(san) && canonicalEpd(board) === epd) {
+        counts.set(san, (counts.get(san) ?? 0) + 1);
+        seen.add(san);
+      }
+      board.move({ from: uci.slice(0, 2), to: uci.slice(2, 4), promotion: uci[4] });
+    }
+  }
+  return [...counts].map(([san, n]) => ({ san, n }));
 }
 
 export function formatTime(sec: number | null | undefined): string {

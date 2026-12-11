@@ -870,3 +870,12 @@ input:focus, select:focus {
 .keyboard-moves { margin-bottom: 10px; }
 .keyboard-moves summary { color: var(--accent); cursor: pointer; }
 .keyboard-moves form { margin-top: 6px; }
+
+.results-pagination {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 12px;
+}
