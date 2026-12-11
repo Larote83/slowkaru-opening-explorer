@@ -78,6 +78,8 @@ code {
 }
 
 .header-pills {
+  min-width: 0;
+  max-width: 100%;
   display: flex;
   gap: 6px;
   flex-wrap: wrap;
@@ -261,7 +263,7 @@ input:focus, select:focus {
 /* Explorer layout */
 .explorer-layout {
   display: grid;
-  grid-template-columns: 430px 1fr;
+  grid-template-columns: 430px minmax(0, 1fr);
   gap: 18px;
   align-items: start;
 }
@@ -278,6 +280,8 @@ input:focus, select:focus {
   aspect-ratio: 1 / 1;
   margin: 0 auto 10px;
 }
+
+.cg-wrap coords { font-size: 0.75rem; }
 
 .cg-wrap-inner {
   width: 100%;
@@ -334,7 +338,7 @@ input:focus, select:focus {
   display: flex;
   gap: 6px;
 }
-.input-row input { flex: 1; }
+.input-row input { flex: 1; min-width: 0; }
 .input-row button { white-space: nowrap; }
 
 .error-inline {
@@ -354,8 +358,7 @@ input:focus, select:focus {
 }
 .epd-code {
   font-size: 0.73rem;
-  overflow-x: auto;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
   background: transparent;
   padding: 0;
   color: #93c5fd;
@@ -414,7 +417,7 @@ input:focus, select:focus {
   gap: 8px;
   flex-wrap: wrap;
 }
-.inline-filters select { width: auto; min-width: 150px; }
+.inline-filters select { width: auto; min-width: min(150px, 100%); max-width: 100%; }
 
 /* Game Cards */
 .cards-stack {
@@ -425,7 +428,7 @@ input:focus, select:focus {
 
 .cards-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(360px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 360px), 1fr));
   gap: 14px;
 }
 
@@ -437,6 +440,8 @@ input:focus, select:focus {
   display: flex;
   flex-direction: column;
   gap: 10px;
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 .game-card-special {
   border-color: #b45309;
@@ -449,6 +454,8 @@ input:focus, select:focus {
   gap: 10px;
   align-items: flex-start;
 }
+
+.card-title-block { min-width: 0; }
 
 .card-tags-top {
   display: flex;
@@ -485,7 +492,7 @@ input:focus, select:focus {
 
 .card-meta-grid {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 4px 12px;
   font-size: 0.82rem;
 }
@@ -505,8 +512,7 @@ input:focus, select:focus {
   background: #0b1322;
   padding: 6px 8px;
   border-radius: 6px;
-  overflow-x: auto;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 
 .card-note {
@@ -535,7 +541,7 @@ input:focus, select:focus {
 }
 .filters-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr));
   gap: 10px;
 }
 .field label {
@@ -546,7 +552,7 @@ input:focus, select:focus {
 }
 .dual-input {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 6px;
 }
 .selected-chips {
@@ -607,7 +613,7 @@ input:focus, select:focus {
 /* Repertoire */
 .repertoire-layout {
   display: grid;
-  grid-template-columns: 380px 1fr;
+  grid-template-columns: 380px minmax(0, 1fr);
   gap: 18px;
   align-items: start;
 }
@@ -640,7 +646,7 @@ input:focus, select:focus {
 .rep-add-box h4 { margin: 0 0 8px; font-size: 0.88rem; }
 .rep-add-grid {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 8px;
 }
 .rep-add-grid button { grid-column: span 2; }
@@ -668,7 +674,7 @@ input:focus, select:focus {
   flex-wrap: wrap;
 }
 .episode-row-btn:hover { background: #142238; }
-.ep-title-text { font-weight: 600; flex: 1; min-width: 200px; font-size: 0.92rem; }
+.ep-title-text { font-weight: 600; flex: 1; min-width: min(200px, 100%); overflow-wrap: anywhere; font-size: 0.92rem; }
 .ep-meta-pills { display: flex; gap: 6px; flex-wrap: wrap; }
 .episode-body {
   padding: 12px 14px 16px;
@@ -701,7 +707,7 @@ input:focus, select:focus {
 }
 .kpi-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 190px), 1fr));
   gap: 10px;
   margin-bottom: 14px;
 }
@@ -715,7 +721,7 @@ input:focus, select:focus {
 .kpi-label { font-size: 0.78rem; color: var(--muted); margin-top: 3px; }
 .status-breakdown-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
   gap: 12px;
   border-top: 1px solid var(--border);
   padding-top: 12px;
@@ -724,13 +730,13 @@ input:focus, select:focus {
 .clean-list { margin: 0; padding-left: 16px; font-size: 0.83rem; }
 .stats-grid-2 {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
   gap: 16px;
 }
 .bar-list { display: flex; flex-direction: column; gap: 8px; }
 .bar-row {
   display: grid;
-  grid-template-columns: 1fr 120px 36px;
+  grid-template-columns: minmax(0, 1fr) 120px 36px;
   align-items: center;
   gap: 8px;
   font-size: 0.84rem;
@@ -740,7 +746,7 @@ input:focus, select:focus {
 .bar-val { text-align: right; font-weight: 700; color: var(--accent); }
 .evolution-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
   gap: 12px;
 }
 .evolution-card {
@@ -784,7 +790,7 @@ input:focus, select:focus {
 .modal-header h3 { margin: 4px 0 2px; }
 .modal-body {
   display: grid;
-  grid-template-columns: 360px 1fr;
+  grid-template-columns: minmax(0, 360px) minmax(0, 1fr);
   gap: 16px;
 }
 .modal-moves-col {
@@ -833,10 +839,10 @@ input:focus, select:focus {
   .explorer-layout,
   .repertoire-layout,
   .modal-body {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
   .cards-grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 
@@ -844,6 +850,7 @@ input:focus, select:focus {
   .top-header { padding: 12px 12px 0; }
   .main-content { padding: 12px 12px 28px; }
   .brand-row h1 { font-size: 1.12rem; }
-  .card-meta-grid { grid-template-columns: 1fr; }
-  .bar-row { grid-template-columns: 1fr 80px 30px; }
+  .cg-board-shell { max-width: none; }
+  .card-meta-grid { grid-template-columns: minmax(0, 1fr); }
+  .bar-row { grid-template-columns: minmax(0, 1fr) 80px 30px; }
 }
