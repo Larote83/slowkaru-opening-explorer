@@ -37,7 +37,7 @@ export function OpeningExplorerTab({
   const [seqInput, setSeqInput] = useState<string>('');
   const [fenInput, setFenInput] = useState<string>('');
   const [inputErr, setInputErr] = useState<string>('');
-  const [copiedMsg, setCopiedMsg] = useState<string>('');
+  const [copyStatus, setCopyStatus] = useState<{ epd: string; message: string } | null>(null);
   const [keyboardMove, setKeyboardMove] = useState('');
 
   const { chess, lastMove } = useMemo(() => {
@@ -156,10 +156,13 @@ export function OpeningExplorerTab({
     setInputErr('');
   }
 
-  function copyEpd() {
-    navigator.clipboard?.writeText(currentEpd);
-    setCopiedMsg('EPD copiado');
-    setTimeout(() => setCopiedMsg(''), 1800);
+  async function copyEpd() {
+    try {
+      await navigator.clipboard.writeText(currentEpd);
+      setCopyStatus({ epd: currentEpd, message: 'EPD copiado.' });
+    } catch {
+      setCopyStatus({ epd: currentEpd, message: 'Selecciona el EPD para copiarlo manualmente.' });
+    }
   }
 
   return (
@@ -275,9 +278,10 @@ export function OpeningExplorerTab({
           <div className="epd-bar">
             <code className="epd-code">{currentEpd}</code>
             <button type="button" className="btn btn-ghost btn-xs" onClick={copyEpd}>
-              <Copy size={13} /> {copiedMsg || 'Copiar EPD'}
+              <Copy size={13} /> Copiar EPD
             </button>
           </div>
+          {copyStatus?.epd === currentEpd && <p className="muted-sm" role="status">{copyStatus.message}</p>}
         </div>
 
         <div className="panel">
