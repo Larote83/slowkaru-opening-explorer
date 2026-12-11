@@ -10,7 +10,7 @@ export function canonicalEpd(chess: Chess): string {
 }
 
 // Matches the default export depth in pipeline/04_export_and_audit.py.
-const INDEX_MAX_PLY = 40;
+export const INDEX_MAX_PLY = 40;
 
 export function filteredContinuations(epd: string, entry: EpdIndexEntry, appearances: Appearance[]) {
   const validMoves = new Map(Object.entries(entry.m).map(([san, move]) => [move.u, san]));
