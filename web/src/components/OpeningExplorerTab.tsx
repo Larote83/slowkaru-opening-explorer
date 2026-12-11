@@ -6,10 +6,13 @@ import type { Appearance, EpdIndex } from '../types';
 import { canonicalEpd, filteredContinuations } from '../utils/chessHelpers';
 import { ChessgroundBoard } from './ChessgroundBoard';
 import { GameResults } from './GameResults';
+import { RivalEloFilter, type RivalEloFilterProps } from './RivalEloFilter';
+import { matchesElo } from '../utils/elo';
 
 interface OpeningExplorerTabProps {
   appearancesById: Map<number, Appearance>;
   epdIndex: EpdIndex;
+  rivalElo: RivalEloFilterProps;
   onOpenBoard: (item: Appearance) => void;
 }
 
@@ -26,6 +29,7 @@ const QUICK_LINES = [
 export function OpeningExplorerTab({
   appearancesById,
   epdIndex,
+  rivalElo,
   onOpenBoard,
 }: OpeningExplorerTabProps) {
   const [baseFen, setBaseFen] = useState<string>(new Chess().fen());
@@ -33,7 +37,6 @@ export function OpeningExplorerTab({
   const [cursor, setCursor] = useState<number>(0);
   const [orientation, setOrientation] = useState<'white' | 'black'>('white');
   const [colorFilter, setColorFilter] = useState<string>('');
-  const [maxOppElo, setMaxOppElo] = useState<string>('');
   const [seqInput, setSeqInput] = useState<string>('');
   const [fenInput, setFenInput] = useState<string>('');
   const [inputErr, setInputErr] = useState<string>('');
@@ -61,24 +64,23 @@ export function OpeningExplorerTab({
 
   const matchingAppearances = useMemo(() => {
     if (!entry) return [];
-    const maxEloNum = maxOppElo ? parseInt(maxOppElo, 10) : null;
     return entry.a
       .map((id) => appearancesById.get(id))
       .filter((a): a is Appearance => {
         if (!a) return false;
         if (colorFilter && a.hikaru_color !== colorFilter) return false;
-        if (maxEloNum !== null && (a.opponent_elo === null || a.opponent_elo > maxEloNum)) return false;
-        return true;
+        return matchesElo(a.opponent_elo, rivalElo.range);
       });
-  }, [entry, appearancesById, colorFilter, maxOppElo]);
+  }, [entry, appearancesById, colorFilter, rivalElo.range]);
 
+  const hasEloFilter = rivalElo.range.min !== null || rivalElo.range.max !== null;
   const continuations = useMemo(() => {
     if (!entry) return [];
-    const moves = colorFilter || maxOppElo
+    const moves = colorFilter || hasEloFilter
       ? filteredContinuations(currentEpd, entry, matchingAppearances)
       : Object.entries(entry.m).map(([san, { n }]) => ({ san, n }));
     return moves.sort((a, b) => b.n - a.n);
-  }, [entry, currentEpd, colorFilter, maxOppElo, matchingAppearances]);
+  }, [entry, currentEpd, colorFilter, hasEloFilter, matchingAppearances]);
 
   function pushSan(san: string) {
     setInputErr('');
@@ -213,6 +215,8 @@ export function OpeningExplorerTab({
             </button>
           </div>
 
+          <RivalEloFilter {...rivalElo} />
+
           <details className="keyboard-moves">
             <summary>Jugar con teclado</summary>
             <form className="input-row" onSubmit={(event) => {
@@ -336,13 +340,6 @@ export function OpeningExplorerTab({
                 <option value="">Cualquier color</option>
                 <option value="white">Hikaru con blancas</option>
                 <option value="black">Hikaru con negras</option>
-              </select>
-              <select aria-label="ELO máximo del rival" value={maxOppElo} onChange={(e) => setMaxOppElo(e.target.value)}>
-                <option value="">Cualquier ELO rival</option>
-                <option value="800">Rival ≤ 800</option>
-                <option value="1000">Rival ≤ 1000</option>
-                <option value="1400">Rival ≤ 1400</option>
-                <option value="1800">Rival ≤ 1800</option>
               </select>
             </div>
           </div>

@@ -540,13 +540,34 @@ input:focus, select:focus {
 
 /* Search tab */
 .search-section { display: flex; flex-direction: column; gap: 14px; }
-.elo-presets-row {
-  display: flex;
-  gap: 6px;
-  align-items: center;
-  flex-wrap: wrap;
+.rival-elo-filter {
+  display: grid;
+  gap: 8px;
   margin-bottom: 12px;
 }
+.rival-elo-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 6px;
+}
+.rival-elo-controls select,
+.rival-elo-controls .btn { min-height: 44px; }
+.rival-elo-picker {
+  flex: 1 1 145px;
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+.rival-elo-editor {
+  display: grid;
+  gap: 8px;
+  padding: 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+.rival-elo-editor p,
+.rival-elo-filter > p { margin: 0; }
 .filters-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr));

@@ -4,6 +4,7 @@ import type { Appearance, CatalogData, EpdIndex } from './types';
 import { OpeningExplorerTab } from './components/OpeningExplorerTab';
 import { PwaStatus } from './components/PwaStatus';
 import { OnlineContext, useOnlineStatus } from './utils/connection';
+import { ALL_ELO, eloBands, readMyLevel, storeMyLevel, type EloRange } from './utils/elo';
 
 const SearchTab = lazy(() => import('./components/SearchTab').then((module) => ({ default: module.SearchTab })));
 const RepertoireTab = lazy(() => import('./components/RepertoireTab').then((module) => ({ default: module.RepertoireTab })));
@@ -21,6 +22,17 @@ export default function App() {
   const [catalogError, setCatalogError] = useState('');
   const [epdError, setEpdError] = useState('');
   const [modalItem, setModalItem] = useState<Appearance | null>(null);
+  const [rivalEloRange, setRivalEloRange] = useState(ALL_ELO);
+  const [myLevel, setMyLevel] = useState(readMyLevel);
+  const bands = useMemo(() => eloBands(catalog?.appearances ?? []), [catalog]);
+
+  function saveMyLevel(range: EloRange) {
+    setMyLevel(range);
+    setRivalEloRange(range);
+    return storeMyLevel(range);
+  }
+
+  const rivalElo = { range: rivalEloRange, bands, myLevel, onChange: setRivalEloRange, onSaveMyLevel: saveMyLevel };
 
   useEffect(() => {
     const controller = new AbortController();
@@ -144,6 +156,7 @@ export default function App() {
                 <OpeningExplorerTab
                   appearancesById={appearancesById}
                   epdIndex={epdIndex}
+                  rivalElo={rivalElo}
                   onOpenBoard={setModalItem}
                 />
               )}
@@ -153,6 +166,7 @@ export default function App() {
                   episodes={catalog.episodes}
                   familiesCatalog={catalog.stats.families_catalog}
                   coverage={catalog.coverage}
+                  rivalElo={rivalElo}
                   onOpenBoard={setModalItem}
                 />
               )}

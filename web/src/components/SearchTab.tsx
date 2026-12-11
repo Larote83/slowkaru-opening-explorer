@@ -11,29 +11,24 @@ import {
   TS_STATUS_META,
 } from '../utils/chessHelpers';
 import { GameResults } from './GameResults';
+import { RivalEloFilter, type RivalEloFilterProps } from './RivalEloFilter';
+import { ALL_ELO, matchesElo } from '../utils/elo';
 
 interface SearchTabProps {
   appearances: Appearance[];
   episodes: Episode[];
   familiesCatalog: FamilyCatalogItem[];
   coverage: Pick<CoverageSummary, 'games_total_chesscom' | 'games_unused_excluded_from_catalog'>;
+  rivalElo: RivalEloFilterProps;
   onOpenBoard: (item: Appearance) => void;
 }
-
-const ELO_PRESETS: { label: string; min: string; max: string }[] = [
-  { label: 'Todos', min: '', max: '' },
-  { label: '< 800', min: '', max: '799' },
-  { label: '600–1000 (Iniciación/Intermedio)', min: '600', max: '1000' },
-  { label: '1000–1400', min: '1000', max: '1400' },
-  { label: '1400–1800', min: '1400', max: '1800' },
-  { label: '1800+', min: '1800', max: '' },
-];
 
 export function SearchTab({
   appearances,
   episodes,
   familiesCatalog,
   coverage,
+  rivalElo,
   onOpenBoard,
 }: SearchTabProps) {
   const [query, setQuery] = useState('');
@@ -44,8 +39,6 @@ export function SearchTab({
   const [ecoFilter, setEcoFilter] = useState('');
   const [color, setColor] = useState('');
   const [role, setRole] = useState('');
-  const [minOppElo, setMinOppElo] = useState('');
-  const [maxOppElo, setMaxOppElo] = useState('');
   const [minHikaruElo, setMinHikaruElo] = useState('');
   const [maxHikaruElo, setMaxHikaruElo] = useState('');
   const [episodeFilter, setEpisodeFilter] = useState('');
@@ -93,8 +86,7 @@ export function SearchTab({
     setEcoFilter('');
     setColor('');
     setRole('');
-    setMinOppElo('');
-    setMaxOppElo('');
+    rivalElo.onChange(ALL_ELO);
     setMinHikaruElo('');
     setMaxHikaruElo('');
     setEpisodeFilter('');
@@ -111,8 +103,6 @@ export function SearchTab({
     const q = query.trim().toLowerCase();
     const vq = variantQuery.trim().toLowerCase();
     const eco = ecoFilter.trim().toUpperCase();
-    const minOpp = minOppElo ? parseInt(minOppElo, 10) : null;
-    const maxOpp = maxOppElo ? parseInt(maxOppElo, 10) : null;
     const minHik = minHikaruElo ? parseInt(minHikaruElo, 10) : null;
     const maxHik = maxHikaruElo ? parseInt(maxHikaruElo, 10) : null;
 
@@ -128,8 +118,7 @@ export function SearchTab({
       if (eco && !(a.eco || '').toUpperCase().startsWith(eco)) return false;
       if (color && a.hikaru_color !== color) return false;
       if (role && a.opening_role !== role) return false;
-      if (minOpp !== null && (a.opponent_elo === null || a.opponent_elo < minOpp)) return false;
-      if (maxOpp !== null && (a.opponent_elo === null || a.opponent_elo > maxOpp)) return false;
+      if (!matchesElo(a.opponent_elo, rivalElo.range)) return false;
       if (minHik !== null && (a.hikaru_elo === null || a.hikaru_elo < minHik)) return false;
       if (maxHik !== null && (a.hikaru_elo === null || a.hikaru_elo > maxHik)) return false;
       if (episodeFilter && a.video_id !== episodeFilter) return false;
@@ -165,8 +154,7 @@ export function SearchTab({
     ecoFilter,
     color,
     role,
-    minOppElo,
-    maxOppElo,
+    rivalElo.range,
     minHikaruElo,
     maxHikaruElo,
     episodeFilter,
@@ -189,37 +177,19 @@ export function SearchTab({
           </button>
         </div>
 
-          <div className="field search-quick">
-            <label htmlFor="search-query">Búsqueda rápida (apertura, ECO, jugada, episodio)</label>
-            <input
-              id="search-query" value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder="Ej. Caro-Kann, Vienna, B12, #23..."
-            />
-          </div>
+        <div className="field search-quick">
+          <label htmlFor="search-query">Búsqueda rápida (apertura, ECO, jugada, episodio)</label>
+          <input
+            id="search-query" value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Ej. Caro-Kann, Vienna, B12, #23..."
+          />
+        </div>
+
+        <RivalEloFilter {...rivalElo} />
 
         <details className="search-filters" open={startFiltersOpen}>
           <summary>Filtros de búsqueda</summary>
-          <div className="elo-presets-row">
-            <span className="meta-k">Acceso rápido ELO rival:</span>
-            {ELO_PRESETS.map((p) => {
-              const active = minOppElo === p.min && maxOppElo === p.max;
-              return (
-                <button
-                  key={p.label}
-                  type="button"
-                  className={`chip-btn ${active ? 'active' : ''}`}
-                  onClick={() => {
-                    setMinOppElo(p.min);
-                    setMaxOppElo(p.max);
-                  }}
-                >
-                  {p.label}
-                </button>
-              );
-            })}
-          </div>
-
           <div className="filters-grid">
             <div className="field">
               <label htmlFor="search-familyPicker">Añadir familias de aperturas (multiselección)</label>
@@ -268,14 +238,6 @@ export function SearchTab({
                 <option value="hikaru_faces">{OPENING_ROLE_LABELS.hikaru_faces}</option>
                 <option value="mutual">{OPENING_ROLE_LABELS.mutual}</option>
               </select>
-            </div>
-
-            <div className="field">
-              <span className="meta-k" id="search-minOppElo">ELO rival (mín / máx)</span>
-              <div className="dual-input" role="group" aria-labelledby="search-minOppElo">
-                <input type="number" aria-label="ELO mínimo del rival" value={minOppElo} onChange={(e) => setMinOppElo(e.target.value)} placeholder="Mín" />
-                <input type="number" aria-label="ELO máximo del rival" value={maxOppElo} onChange={(e) => setMaxOppElo(e.target.value)} placeholder="Máx" />
-              </div>
             </div>
 
             <div className="field">
