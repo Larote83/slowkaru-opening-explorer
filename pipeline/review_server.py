@@ -305,6 +305,10 @@ REVIEW_HTML = """<!DOCTYPE html>
   main { display: grid; grid-template-columns: 300px 1fr 420px; gap: 14px; padding: 14px; height: calc(100vh - 58px); }
   .panel { background: var(--card); border: 1px solid #334155; border-radius: 10px; padding: 12px; overflow-y: auto; }
   .app-item { padding: 8px 10px; border: 1px solid #334155; border-radius: 8px; margin-bottom: 8px; cursor: pointer; font-size: 12px; }
+  .review-muted { color: var(--muted); }
+  .review-detail { margin-top: 4px; }
+  .review-opening { color: var(--accent); }
+  .review-moves { font-family: monospace; }
   .app-item.active { border-color: var(--accent); background: #0c4a6e33; }
   .badge { display: inline-block; padding: 2px 6px; border-radius: 4px; font-size: 11px; margin-right: 4px; background: #334155; }
   .badge.verified { background: #14532d; color: #86efac; }
@@ -469,6 +473,13 @@ async function init() {
   await loadAppearances();
 }
 
+function textElement(tag, value, className = '') {
+  const element = document.createElement(tag);
+  element.textContent = value;
+  element.className = className;
+  return element;
+}
+
 async function loadAppearances() {
   const st = document.getElementById('filterStatus').value;
   const vid = document.getElementById('filterEpisode').value;
@@ -477,17 +488,30 @@ async function loadAppearances() {
   if (vid) params.set('video_id', vid);
   appearances = await (await fetch('/api/appearances?' + params)).json();
   const box = document.getElementById('listPanel');
-  box.innerHTML = '';
+  box.replaceChildren();
   if (!appearances.length) {
-    box.innerHTML = '<div style="color:var(--muted);font-size:13px;">No hay apariciones con este filtro.</div>';
+    box.append(textElement('div', 'No hay apariciones con este filtro.', 'review-muted'));
     return;
   }
   appearances.forEach((a, idx) => {
     const div = document.createElement('div');
     div.className = 'app-item' + (currentApp && currentApp.appearance_id === a.appearance_id ? ' active' : '');
-    div.innerHTML = `<div><strong>${a.episode_label || a.video_id} · #${a.appearance_order}</strong> (${fmtSec(a.game_start_sec) || '--:--'})</div>
-      <div style="margin-top:4px;"><span class="badge ${a.match_status}">${a.match_status}</span><span class="badge">${a.timestamp_status}</span><span class="badge">${a.appearance_type}</span></div>
-      <div style="color:var(--muted);margin-top:4px;">${a.full_name_es || a.full_name_en || a.observed_opening_hint || 'Sin apertura'}</div>`;
+    const header = document.createElement('div');
+    header.append(
+      textElement('strong', `${a.episode_label || a.video_id} · #${a.appearance_order}`),
+      ` (${fmtSec(a.game_start_sec) || '--:--'})`,
+    );
+    const badges = document.createElement('div');
+    badges.className = 'review-detail';
+    badges.append(
+      textElement('span', a.match_status, 'badge ' + a.match_status),
+      textElement('span', a.timestamp_status, 'badge'),
+      textElement('span', a.appearance_type, 'badge'),
+    );
+    div.append(
+      header, badges,
+      textElement('div', a.full_name_es || a.full_name_en || a.observed_opening_hint || 'Sin apertura', 'review-muted review-detail'),
+    );
     div.onclick = () => selectAppearance(idx);
     box.appendChild(div);
   });
@@ -499,7 +523,11 @@ async function loadAppearances() {
 function selectAppearance(idx) {
   currentApp = appearances[idx];
   document.querySelectorAll('.app-item').forEach((el, i) => el.classList.toggle('active', i === idx));
-  document.getElementById('epMeta').innerHTML = `<strong>${currentApp.episode_label || ''} ${currentApp.episode_title}</strong> · ${currentApp.episode_published_at || ''} · Color obs: <b>${currentApp.observed_color || '?'}</b>`;
+  document.getElementById('epMeta').replaceChildren(
+    textElement('strong', `${currentApp.episode_label || ''} ${currentApp.episode_title}`),
+    ` · ${currentApp.episode_published_at || ''} · Color obs: `,
+    textElement('b', currentApp.observed_color || '?'),
+  );
   for (const k of ['introduction_start_sec','game_start_sec','first_move_sec','game_end_sec','analysis_start_sec','analysis_end_sec']) {
     document.getElementById(k).value = currentApp[k] ?? '';
   }
@@ -510,7 +538,14 @@ function selectAppearance(idx) {
   seekPlayer();
 
   const evBox = document.getElementById('evidencesBox');
-  evBox.innerHTML = (currentApp.evidences || []).map(e => `<div class="ev"><b>${e.evidence_type}</b>: ${e.detail}</div>`).join('') || '<div class="ev">Sin evidencias registradas.</div>';
+  const evidences = currentApp.evidences || [];
+  evBox.replaceChildren();
+  if (evidences.length === 0) evBox.append(textElement('div', 'Sin evidencias registradas.', 'ev'));
+  for (const evidence of evidences) {
+    const row = textElement('div', '', 'ev');
+    row.append(textElement('b', evidence.evidence_type), `: ${evidence.detail}`);
+    evBox.append(row);
+  }
 
   flipBoard = (currentApp.hikaru_color || currentApp.observed_color) === 'black';
   loadMoves(currentApp.moves_uci || '', currentApp.moves_san || '');
@@ -586,7 +621,7 @@ function buildBoardAtPly(ply) {
 function renderBoard() {
   const b = buildBoardAtPly(curPly);
   const el = document.getElementById('chessBoard');
-  el.innerHTML = '';
+  el.replaceChildren();
   for (let rr = 0; rr < 8; rr++) {
     for (let cc = 0; cc < 8; cc++) {
       const r = flipBoard ? 7 - rr : rr;
@@ -611,14 +646,22 @@ async function loadCandidates() {
   params.set('limit', '25');
   const cands = await (await fetch('/api/games/candidates?' + params)).json();
   const box = document.getElementById('candidatesList');
-  box.innerHTML = '';
+  box.replaceChildren();
   const selectedUid = document.getElementById('game_uid').value;
   for (const g of cands) {
     const div = document.createElement('div');
     div.className = 'cand' + (g.game_uid === selectedUid ? ' selected' : '');
-    div.innerHTML = `<div><b>${g.played_at ? g.played_at.slice(0,10) : ''}</b> · Hikaru (${g.hikaru_color}, ${g.hikaru_elo}) vs ${g.opponent_username} (${g.opponent_elo}) · <b>${g.result}</b></div>
-      <div style="color:var(--accent);">${g.eco || ''} ${g.full_name_es || g.full_name_en || ''}</div>
-      <div style="color:var(--muted);font-family:monospace;">${(g.moves_san || '').split(' ').slice(0,12).join(' ')}</div>`;
+    const header = document.createElement('div');
+    header.append(
+      textElement('b', g.played_at?.slice(0, 10) || ''),
+      ` · Hikaru (${g.hikaru_color}, ${g.hikaru_elo}) vs ${g.opponent_username} (${g.opponent_elo}) · `,
+      textElement('b', g.result),
+    );
+    div.append(
+      header,
+      textElement('div', `${g.eco || ''} ${g.full_name_es || g.full_name_en || ''}`, 'review-opening'),
+      textElement('div', (g.moves_san || '').split(' ').slice(0, 12).join(' '), 'review-muted review-moves'),
+    );
     div.onclick = () => {
       document.getElementById('game_uid').value = g.game_uid;
       flipBoard = g.hikaru_color === 'black';
