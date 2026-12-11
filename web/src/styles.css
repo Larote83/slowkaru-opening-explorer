@@ -576,7 +576,7 @@ input:focus, select:focus {
 }
 .rival-elo-controls select,
 .rival-elo-controls .btn { min-height: 44px; }
-.rival-elo-picker {
+.rival-elo-picker, .rep-review-picker {
   flex: 1 1 145px;
   display: grid;
   gap: 4px;
@@ -715,6 +715,24 @@ input:focus, select:focus {
   gap: 8px;
 }
 .rep-add-grid button { grid-column: span 2; }
+
+.rep-heading-actions, .rep-review-filters {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.rep-review { max-width: 580px; margin-inline: auto; }
+.rep-review-button, .rep-review-filters :is(select, .checkbox-label) { min-height: 44px; }
+.rep-review-filters { align-items: flex-end; }
+.rep-review-meta {
+  display: grid;
+  gap: 3px;
+  margin: 12px 0 8px;
+  overflow-wrap: anywhere;
+}
+.rep-review-answer { margin: 0 0 8px; text-align: center; }
+.rep-review-actions { margin-bottom: 0; }
 
 /* Episodes */
 .ep-search-input { max-width: 340px; }
@@ -1025,9 +1043,9 @@ input:focus, select:focus {
   .nav-short, .card-video-short { display: inline; }
   .site-footer { padding-bottom: calc(72px + env(safe-area-inset-bottom)); }
 
-  .explorer-left > .panel:first-child, .training-layout { padding: 12px; }
+  .explorer-left > .panel:first-child, .training-layout, .rep-review { padding: 12px; }
   .cg-board-shell { max-width: none; }
-  .explorer-left > .panel:first-child .cg-board-shell, .training-layout .cg-board-shell {
+  :is(.explorer-left > .panel:first-child, .training-layout, .rep-review) .cg-board-shell {
     width: calc(100% + 24px);
     margin-inline: -12px;
   }

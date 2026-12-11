@@ -1,7 +1,9 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Bookmark, Plus, RotateCcw, Trash2 } from 'lucide-react';
 import type { Appearance, FamilyCatalogItem, RepertoireItem } from '../types';
 import { GameCard } from './GameCard';
+import { RepertoireReview } from './RepertoireReview';
+import { repertoireMatches } from '../utils/repertoire';
 
 interface RepertoireTabProps {
   appearances: Appearance[];
@@ -74,6 +76,16 @@ export function RepertoireTab({
 
   const [selectedId, setSelectedId] = useState<string>(items[0]?.id || '');
   const [ignoreEloLimit, setIgnoreEloLimit] = useState<boolean>(false);
+  const [reviewing, setReviewing] = useState(false);
+  const reviewButtonRef = useRef<HTMLButtonElement>(null);
+  const restoreFocus = useRef(false);
+
+  useEffect(() => {
+    if (!reviewing && restoreFocus.current) {
+      reviewButtonRef.current?.focus();
+      restoreFocus.current = false;
+    }
+  }, [reviewing]);
 
   // Add new repertoire line form
   const [newFam, setNewFam] = useState<string>('Scotch Game');
@@ -89,22 +101,12 @@ export function RepertoireTab({
     }
   }, [items]);
 
-  const played = appearances.filter((a) => a.appearance_type === 'played' && a.game_uid !== null);
+  if (reviewing) {
+    return <RepertoireReview appearances={appearances} items={items} onExit={() => setReviewing(false)} />;
+  }
 
   function matchForLine(line: RepertoireItem, relaxElo: boolean): Appearance[] {
-    return played.filter((a) => {
-      if (a.family_en !== line.family_en) return false;
-      if (a.hikaru_color !== line.hikaru_color) return false;
-      if (!relaxElo) {
-        if (line.min_opp_elo !== null && (a.opponent_elo === null || a.opponent_elo < line.min_opp_elo)) {
-          return false;
-        }
-        if (line.max_opp_elo !== null && (a.opponent_elo === null || a.opponent_elo > line.max_opp_elo)) {
-          return false;
-        }
-      }
-      return true;
-    });
+    return repertoireMatches(appearances, [line], relaxElo);
   }
 
   function addLine() {
@@ -146,9 +148,24 @@ export function RepertoireTab({
       <div className="panel">
         <div className="panel-title-row">
           <h2><Bookmark size={17} /> Mi repertorio personal</h2>
-          <button type="button" className="btn btn-ghost btn-xs" onClick={resetPreset}>
-            <RotateCcw size={13} /> Restaurar preset 600–1000
-          </button>
+          <div className="rep-heading-actions">
+            {items.length > 0 && (
+              <button
+                type="button"
+                ref={reviewButtonRef}
+                className="btn btn-secondary rep-review-button"
+                onClick={() => {
+                  restoreFocus.current = true;
+                  setReviewing(true);
+                }}
+              >
+                Repasar con tarjetas
+              </button>
+            )}
+            <button type="button" className="btn btn-ghost btn-xs" onClick={resetPreset}>
+              <RotateCcw size={13} /> Restaurar preset 600–1000
+            </button>
+          </div>
         </div>
         <p className="muted-sm">
           Guardado automáticamente en tu navegador (<code>localStorage</code>). Este repertorio solo
