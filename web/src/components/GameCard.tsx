@@ -1,5 +1,5 @@
 import { useId, useState } from 'react';
-import { Download, ExternalLink, Eye, Play, Sparkles } from 'lucide-react';
+import { Download, ExternalLink, Eye, Play, Sparkles, X } from 'lucide-react';
 import type { Appearance } from '../types';
 import {
   APPEARANCE_TYPE_LABEL,
@@ -12,6 +12,8 @@ import {
   outcomeLabel,
 } from '../utils/chessHelpers';
 import { VideoLink } from './VideoLink';
+import { InlineVideoPlayer, useInlineVideo, type VideoMoment } from './InlineVideoPlayer';
+import { youtubeEmbedUrl } from '../utils/youtube';
 
 interface GameCardProps {
   item: Appearance;
@@ -21,6 +23,9 @@ interface GameCardProps {
 export function GameCard({ item, onOpenBoard }: GameCardProps) {
   const moreId = useId();
   const [moreOpen, setMoreOpen] = useState(false);
+  const playerId = `${moreId}-video`;
+  const { online, isOpen, open, toggle } = useInlineVideo(playerId);
+  const [selectedMoment, setSelectedMoment] = useState<VideoMoment['label']>('Partida');
   const matchMeta = MATCH_STATUS_META[item.match_status] || {
     label: item.match_status,
     tone: 'badge-muted',
@@ -32,6 +37,17 @@ export function GameCard({ item, onOpenBoard }: GameCardProps) {
   const isSpecial = item.appearance_type !== 'played';
   const titleEs = item.full_name_es || item.full_name_en || 'Apertura sin identificar';
   const showEnSub = item.full_name_en && item.full_name_en !== titleEs;
+  const moments: VideoMoment[] = [];
+  for (const [label, seconds, href] of [
+    ['Partida', item.game_start_sec, item.youtube_game_url],
+    ['Análisis', item.analysis_start_sec, item.youtube_analysis_url],
+  ] as const) {
+    if (seconds === null || !href) continue;
+    const embedUrl = youtubeEmbedUrl(item.video_id, seconds);
+    if (embedUrl) moments.push({ label, seconds, href, embedUrl });
+  }
+  const activeMoment = moments.find(({ label }) => label === selectedMoment) ?? moments[0];
+  const hasAnalysis = moments.some(({ label }) => label === 'Análisis');
 
   return (
     <article className={`game-card ${isSpecial ? 'game-card-special' : ''} ${moreOpen ? 'game-card-expanded' : ''}`}>
@@ -100,11 +116,24 @@ export function GameCard({ item, onOpenBoard }: GameCardProps) {
       {isSpecial && item.notes && <div className="card-note">{item.notes}</div>}
 
       <div className="card-actions">
-        {item.youtube_game_url && (
-          <VideoLink
-            href={item.youtube_game_url}
+        {moments.length > 0 ? (
+          <button
+            type="button"
             className="btn btn-primary"
+            aria-expanded={isOpen}
+            aria-controls={isOpen ? playerId : undefined}
+            disabled={!online}
+            onClick={() => {
+              setSelectedMoment('Partida');
+              toggle();
+            }}
           >
+            {isOpen ? <X size={15} aria-hidden="true" /> : <Play size={15} aria-hidden="true" />}
+            {isOpen ? 'Cerrar vídeo' : 'Ver aquí'}
+            {!online && <span className="video-offline-note">Sin Internet</span>}
+          </button>
+        ) : item.youtube_game_url && (
+          <VideoLink href={item.youtube_game_url} className="btn btn-primary">
             <Play size={15} />
             <span className="card-video-full">Ver partida en YouTube ({formatTime(item.game_start_sec)})</span>
             <span className="card-video-short">YouTube ({formatTime(item.game_start_sec)})</span>
@@ -124,13 +153,34 @@ export function GameCard({ item, onOpenBoard }: GameCardProps) {
           onClick={() => setMoreOpen((open) => !open)}
         >⋯</button>
       </div>
+      {isOpen && activeMoment && (
+        <InlineVideoPlayer id={playerId} moments={moments} moment={activeMoment} onSelect={setSelectedMoment} />
+      )}
       <div id={moreId} className="card-secondary-actions">
+        {moments.length > 0 && item.youtube_game_url && (
+          <VideoLink href={item.youtube_game_url} className="btn btn-ghost">
+            <ExternalLink size={14} /> Partida en YouTube ({formatTime(item.game_start_sec)})
+          </VideoLink>
+        )}
+        {hasAnalysis && (
+          <button
+            type="button"
+            className="btn btn-secondary"
+            disabled={!online}
+            onClick={() => {
+              setSelectedMoment('Análisis');
+              open();
+            }}
+          >
+            <Sparkles size={14} aria-hidden="true" /> Ver análisis aquí
+          </button>
+        )}
         {item.youtube_analysis_url && (
           <VideoLink
             href={item.youtube_analysis_url}
-            className="btn btn-secondary"
+            className="btn btn-ghost"
           >
-            <Sparkles size={14} /> Ver análisis ({formatTime(item.analysis_start_sec)})
+            <ExternalLink size={14} /> Análisis en YouTube ({formatTime(item.analysis_start_sec)})
           </VideoLink>
         )}
         {item.youtube_intro_url && (
