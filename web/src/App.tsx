@@ -224,8 +224,9 @@ export default function App() {
             Fuentes: Playlist oficial de <strong>@GMHikaru</strong> (YouTube), API pública de <strong>Chess.com</strong> (<code>ch355isgrt</code>) y taxonomía <strong>lichess-org/chess-openings</strong> (CC0).
           </div>
           <div>
-            Proyecto educativo personal — los estados de verificación reflejan fielmente el grado real de auditoría en SQLite.
+            Los estados de verificación reflejan fielmente el grado real de auditoría en SQLite.
           </div>
+          <div>Proyecto no oficial hecho por un fan.</div>
         </footer>
 
         {modalItem && (
