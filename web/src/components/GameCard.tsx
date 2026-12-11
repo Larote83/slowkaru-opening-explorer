@@ -1,3 +1,4 @@
+import { useId, useState } from 'react';
 import { Download, ExternalLink, Eye, Play, Sparkles } from 'lucide-react';
 import type { Appearance } from '../types';
 import {
@@ -17,6 +18,8 @@ interface GameCardProps {
 }
 
 export function GameCard({ item, onOpenBoard }: GameCardProps) {
+  const moreId = useId();
+  const [moreOpen, setMoreOpen] = useState(false);
   const matchMeta = MATCH_STATUS_META[item.match_status] || {
     label: item.match_status,
     tone: 'badge-muted',
@@ -30,7 +33,7 @@ export function GameCard({ item, onOpenBoard }: GameCardProps) {
   const showEnSub = item.full_name_en && item.full_name_en !== titleEs;
 
   return (
-    <article className={`game-card ${isSpecial ? 'game-card-special' : ''}`}>
+    <article className={`game-card ${isSpecial ? 'game-card-special' : ''} ${moreOpen ? 'game-card-expanded' : ''}`}>
       <div className="card-head">
         <div className="card-title-block">
           <div className="card-tags-top">
@@ -102,9 +105,26 @@ export function GameCard({ item, onOpenBoard }: GameCardProps) {
             rel="noopener noreferrer"
             className="btn btn-primary"
           >
-            <Play size={15} /> Ver partida en YouTube ({formatTime(item.game_start_sec)})
+            <Play size={15} />
+            <span className="card-video-full">Ver partida en YouTube ({formatTime(item.game_start_sec)})</span>
+            <span className="card-video-short">YouTube ({formatTime(item.game_start_sec)})</span>
           </a>
         )}
+        {item.moves_uci && (
+          <button type="button" className="btn btn-ghost" onClick={() => onOpenBoard(item)}>
+            <Eye size={14} /> Tablero
+          </button>
+        )}
+        <button
+          type="button"
+          className="btn btn-ghost card-more-trigger"
+          aria-label="Más acciones y detalles"
+          aria-expanded={moreOpen}
+          aria-controls={moreId}
+          onClick={() => setMoreOpen((open) => !open)}
+        >⋯</button>
+      </div>
+      <div id={moreId} className="card-secondary-actions">
         {item.youtube_analysis_url && (
           <a
             href={item.youtube_analysis_url}
@@ -135,11 +155,6 @@ export function GameCard({ item, onOpenBoard }: GameCardProps) {
           >
             <ExternalLink size={14} /> Chess.com
           </a>
-        )}
-        {item.moves_uci && (
-          <button type="button" className="btn btn-ghost" onClick={() => onOpenBoard(item)}>
-            <Eye size={14} /> Tablero
-          </button>
         )}
         {item.moves_san && (
           <button

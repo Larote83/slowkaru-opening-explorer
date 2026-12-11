@@ -78,7 +78,9 @@ export default function App() {
             aria-current={tab === 'explorer' ? 'page' : undefined}
             onClick={() => setTab('explorer')}
           >
-            <Compass size={16} /> Explorador de tablero
+            <Compass aria-hidden="true" size={16} />
+            <span className="nav-full">Explorador de tablero</span>
+            <span className="nav-short">Tablero</span>
           </button>
           <button
             type="button"
@@ -86,7 +88,9 @@ export default function App() {
             aria-current={tab === 'search' ? 'page' : undefined}
             onClick={() => setTab('search')}
           >
-            <Search size={16} /> Buscador avanzado
+            <Search aria-hidden="true" size={16} />
+            <span className="nav-full">Buscador avanzado</span>
+            <span className="nav-short">Buscar</span>
           </button>
           <button
             type="button"
@@ -94,7 +98,9 @@ export default function App() {
             aria-current={tab === 'repertoire' ? 'page' : undefined}
             onClick={() => setTab('repertoire')}
           >
-            <Bookmark size={16} /> Mi repertorio
+            <Bookmark aria-hidden="true" size={16} />
+            <span className="nav-full">Mi repertorio</span>
+            <span className="nav-short">Repertorio</span>
           </button>
           <button
             type="button"
@@ -102,7 +108,7 @@ export default function App() {
             aria-current={tab === 'episodes' ? 'page' : undefined}
             onClick={() => setTab('episodes')}
           >
-            <Film size={16} /> Episodios
+            <Film aria-hidden="true" size={16} /> <span>Episodios</span>
           </button>
           <button
             type="button"
@@ -110,7 +116,9 @@ export default function App() {
             aria-current={tab === 'stats' ? 'page' : undefined}
             onClick={() => setTab('stats')}
           >
-            <BarChart3 size={16} /> Estadísticas y cobertura
+            <BarChart3 aria-hidden="true" size={16} />
+            <span className="nav-full">Estadísticas y cobertura</span>
+            <span className="nav-short">Estadísticas</span>
           </button>
         </nav>
       </header>
