@@ -11,6 +11,7 @@ import {
   OPENING_ROLE_LABELS,
   outcomeLabel,
 } from '../utils/chessHelpers';
+import { VideoLink } from './VideoLink';
 
 interface GameCardProps {
   item: Appearance;
@@ -99,16 +100,14 @@ export function GameCard({ item, onOpenBoard }: GameCardProps) {
 
       <div className="card-actions">
         {item.youtube_game_url && (
-          <a
+          <VideoLink
             href={item.youtube_game_url}
-            target="_blank"
-            rel="noopener noreferrer"
             className="btn btn-primary"
           >
             <Play size={15} />
             <span className="card-video-full">Ver partida en YouTube ({formatTime(item.game_start_sec)})</span>
             <span className="card-video-short">YouTube ({formatTime(item.game_start_sec)})</span>
-          </a>
+          </VideoLink>
         )}
         {item.moves_uci && (
           <button type="button" className="btn btn-ghost" onClick={() => onOpenBoard(item)}>
@@ -126,25 +125,21 @@ export function GameCard({ item, onOpenBoard }: GameCardProps) {
       </div>
       <div id={moreId} className="card-secondary-actions">
         {item.youtube_analysis_url && (
-          <a
+          <VideoLink
             href={item.youtube_analysis_url}
-            target="_blank"
-            rel="noopener noreferrer"
             className="btn btn-secondary"
           >
             <Sparkles size={14} /> Ver análisis ({formatTime(item.analysis_start_sec)})
-          </a>
+          </VideoLink>
         )}
         {item.youtube_intro_url && (
-          <a
+          <VideoLink
             href={item.youtube_intro_url}
-            target="_blank"
-            rel="noopener noreferrer"
             className="btn btn-ghost"
             title="Ir a la introducción educativa antes de la partida"
           >
             Intro ({formatTime(item.introduction_start_sec)})
-          </a>
+          </VideoLink>
         )}
         {item.chesscom_url && (
           <a

@@ -986,3 +986,30 @@ input:focus, select:focus {
   }
   .modal-box { max-height: 100%; }
 }
+
+.pwa-status {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 12px;
+  padding: 8px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--text);
+  font-size: 0.84rem;
+}
+
+.pwa-status p { margin: 0; }
+
+.video-unavailable,
+.video-unavailable:hover {
+  border-color: var(--border);
+  background: var(--surface);
+  color: var(--muted);
+  cursor: not-allowed;
+}
+
+.video-offline-note { font-size: 0.72rem; white-space: nowrap; }

@@ -1,10 +1,12 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { Chess } from 'chess.js';
 import type { Key } from '@lichess-org/chessground/types';
 import { ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, Download, Play, RotateCw, X } from 'lucide-react';
 import type { Appearance } from '../types';
 import { exportAppearancesPgn, formatTime } from '../utils/chessHelpers';
 import { ChessgroundBoard } from './ChessgroundBoard';
+import { VideoLink } from './VideoLink';
+import { OnlineContext } from '../utils/connection';
 
 interface PgnModalProps {
   item: Appearance | null;
@@ -12,6 +14,7 @@ interface PgnModalProps {
 }
 
 export function PgnModal({ item, onClose }: PgnModalProps) {
+  const online = useContext(OnlineContext);
   const dialogRef = useRef<HTMLDialogElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
   const [ply, setPly] = useState(0);
@@ -133,11 +136,14 @@ export function PgnModal({ item, onClose }: PgnModalProps) {
               ))}
             </div>
 
+            {!online && item.youtube_game_url && (
+              <p className="muted-sm" role="status">Sin conexión. El vídeo de YouTube requiere Internet.</p>
+            )}
             <div className="modal-footer-actions">
               {item.youtube_game_url && (
-                <a href={item.youtube_game_url} target="_blank" rel="noopener noreferrer" className="btn btn-primary">
+                <VideoLink href={item.youtube_game_url} className="btn btn-primary">
                   <Play size={15} /> Ver en YouTube ({formatTime(item.game_start_sec)})
-                </a>
+                </VideoLink>
               )}
               <button
                 type="button"

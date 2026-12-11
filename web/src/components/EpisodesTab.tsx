@@ -3,6 +3,7 @@ import { ChevronDown, ChevronRight, ExternalLink, Play } from 'lucide-react';
 import type { Appearance, Episode } from '../types';
 import { formatDuration, formatTime } from '../utils/chessHelpers';
 import { GameCard } from './GameCard';
+import { VideoLink } from './VideoLink';
 
 interface EpisodesTabProps {
   episodes: Episode[];
@@ -100,14 +101,12 @@ export function EpisodesTab({ episodes, appearances, onOpenBoard }: EpisodesTabP
                 {isOpen && (
                   <div className="episode-body">
                     <div className="episode-subbar">
-                      <a
+                      <VideoLink
                         href={ep.url}
-                        target="_blank"
-                        rel="noopener noreferrer"
                         className="btn btn-ghost btn-xs"
                       >
                         <Play size={13} /> Abrir vídeo completo en YouTube <ExternalLink size={12} />
-                      </a>
+                      </VideoLink>
                       <span className="muted-sm">
                         Estado procesamiento: <b>{ep.processing_status}</b> · Verificación: <b>{ep.verification_status}</b>
                       </span>
