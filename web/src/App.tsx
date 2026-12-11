@@ -139,6 +139,7 @@ export default function App() {
                 appearances={catalog.appearances}
                 episodes={catalog.episodes}
                 familiesCatalog={catalog.stats.families_catalog}
+                coverage={catalog.coverage}
                 onOpenBoard={setModalItem}
               />
             )}

@@ -609,6 +609,7 @@ input:focus, select:focus {
   flex-wrap: wrap;
 }
 .divider { color: #475569; }
+.download-note { margin: 0; }
 
 /* Repertoire */
 .repertoire-layout {

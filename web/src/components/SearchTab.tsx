@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { Database, Download, Filter, X } from 'lucide-react';
-import type { Appearance, Episode, FamilyCatalogItem } from '../types';
+import type { Appearance, CoverageSummary, Episode, FamilyCatalogItem } from '../types';
 import {
   exportAppearancesCsv,
   exportAppearancesJson,
@@ -16,6 +16,7 @@ interface SearchTabProps {
   appearances: Appearance[];
   episodes: Episode[];
   familiesCatalog: FamilyCatalogItem[];
+  coverage: Pick<CoverageSummary, 'games_total_chesscom' | 'games_unused_excluded_from_catalog'>;
   onOpenBoard: (item: Appearance) => void;
 }
 
@@ -32,6 +33,7 @@ export function SearchTab({
   appearances,
   episodes,
   familiesCatalog,
+  coverage,
   onOpenBoard,
 }: SearchTabProps) {
   const [query, setQuery] = useState('');
@@ -395,10 +397,15 @@ export function SearchTab({
             {exportingPgn ? 'Preparando PGN…' : 'PGN'}
           </button>
           <a className="btn btn-ghost btn-xs" href="./data/slowkaru.db" download>
-            <Database size={13} /> SQLite
+            <Database size={13} /> SQLite (base de auditoría)
           </a>
         </div>
       </div>
+
+      <p className="muted-sm download-note">
+        La base SQLite contiene {coverage.games_total_chesscom} partidas de Chess.com,
+        incluidas {coverage.games_unused_excluded_from_catalog} fuera del catálogo.
+      </p>
 
       {pgnError && <p className="error-inline" role="alert">No se pudo descargar la colección PGN. Vuelve a intentarlo.</p>}
 
