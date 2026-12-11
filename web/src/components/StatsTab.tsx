@@ -1,5 +1,6 @@
 import { AlertTriangle, BarChart3, ShieldCheck } from 'lucide-react';
-import type { CatalogStats, CoverageSummary } from '../types';
+import type { CatalogStats, CoverageSummary, MatchStatus, TimestampStatus } from '../types';
+import { MATCH_STATUS_META, TS_STATUS_META } from '../utils/chessHelpers';
 
 interface StatsTabProps {
   stats: CatalogStats;
@@ -66,7 +67,7 @@ export function StatsTab({ stats, coverage, generatedAt }: StatsTabProps) {
           </div>
           <div className="kpi-card">
             <div className="kpi-val">{coverage.appearances_by_match_status.verified ?? 0}</div>
-            <div className="kpi-label">Confirmadas manualmente (verified)</div>
+            <div className="kpi-label">Partidas confirmadas manualmente</div>
           </div>
           <div className="kpi-card">
             <div className="kpi-val">{coverage.epd_positions_indexed.toLocaleString('es-ES')}</div>
@@ -84,28 +85,28 @@ export function StatsTab({ stats, coverage, generatedAt }: StatsTabProps) {
 
         <div className="status-breakdown-grid">
           <div>
-            <h3>Por estado de emparejamiento (<code>match_status</code>)</h3>
+            <h3>Identidad de la partida</h3>
             <ul className="clean-list">
               {Object.entries(coverage.appearances_by_match_status).map(([k, v]) => (
-                <li key={k}><code>{k}</code>: <b>{v}</b></li>
+                <li key={k}>{MATCH_STATUS_META[k as MatchStatus]?.label ?? k} · <b>{v}</b></li>
               ))}
             </ul>
           </div>
           <div>
-            <h3>Por estado de marca temporal (<code>timestamp_status</code>)</h3>
+            <h3>Minuto del vídeo</h3>
             <ul className="clean-list">
               {Object.entries(coverage.appearances_by_timestamp_status).map(([k, v]) => (
-                <li key={k}><code>{k}</code>: <b>{v}</b></li>
+                <li key={k}>{TS_STATUS_META[k as TimestampStatus]?.label ?? k} · <b>{v}</b></li>
               ))}
             </ul>
           </div>
           <div>
-            <h3>Por naturaleza de aparición (<code>appearance_type</code>)</h3>
+            <h3>Tipo de aparición</h3>
             <ul className="clean-list">
-              <li>Jugadas por Hikaru (<code>played</code>): <b>{coverage.appearances_played}</b></li>
-              <li>Ejemplos de terceros (<code>third_party_example</code>): <b>{coverage.appearances_third_party}</b></li>
-              <li>Abortadas (<code>aborted</code>): <b>{coverage.appearances_aborted}</b></li>
-              <li>Hipotéticas independientes (<code>hypothetical</code>): <b>{coverage.appearances_hypothetical}</b></li>
+              <li>Jugadas por Hikaru: <b>{coverage.appearances_played}</b></li>
+              <li>Ejemplos de terceros: <b>{coverage.appearances_third_party}</b></li>
+              <li>Abortadas: <b>{coverage.appearances_aborted}</b></li>
+              <li>Hipotéticas independientes: <b>{coverage.appearances_hypothetical}</b></li>
             </ul>
           </div>
         </div>

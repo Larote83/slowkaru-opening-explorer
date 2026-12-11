@@ -52,19 +52,19 @@ export function formatDuration(sec: number | null | undefined): string {
 }
 
 export const MATCH_STATUS_META: Record<MatchStatus, { label: string; tone: string }> = {
-  verified: { label: 'Verificada', tone: 'badge-ok' },
-  high_confidence_unverified_ts: { label: 'Alta confianza (marca pendiente)', tone: 'badge-info' },
+  verified: { label: 'Confirmada manualmente', tone: 'badge-ok' },
+  high_confidence_unverified_ts: { label: 'Emparejada con alta confianza', tone: 'badge-info' },
   probable: { label: 'Probable', tone: 'badge-warn' },
   pending_review: { label: 'Pendiente de revisión', tone: 'badge-warn' },
-  not_found: { label: 'No localizada en Chess.com', tone: 'badge-err' },
+  not_found: { label: 'Sin partida enlazada de Chess.com', tone: 'badge-err' },
   conflict: { label: 'Conflicto entre fuentes', tone: 'badge-err' },
 };
 
 export const TS_STATUS_META: Record<TimestampStatus, { label: string; tone: string }> = {
-  verified_exact: { label: 'Marca exacta (±1s)', tone: 'badge-ok' },
-  estimated_cv: { label: 'Marca estimada CV', tone: 'badge-info' },
-  estimated_asr: { label: 'Marca estimada ASR', tone: 'badge-warn' },
-  unverified: { label: 'Sin verificar', tone: 'badge-muted' },
+  verified_exact: { label: 'Confirmado manualmente (±1 s)', tone: 'badge-ok' },
+  estimated_cv: { label: 'Estimado por las imágenes', tone: 'badge-info' },
+  estimated_asr: { label: 'Estimado por los subtítulos', tone: 'badge-warn' },
+  unverified: { label: 'Pendiente de confirmar', tone: 'badge-muted' },
 };
 
 export const APPEARANCE_TYPE_LABEL: Record<AppearanceType, string> = {
@@ -75,16 +75,12 @@ export const APPEARANCE_TYPE_LABEL: Record<AppearanceType, string> = {
   aborted: 'Partida abortada',
 };
 
-export function openingRoleLabel(role: Appearance['opening_role'], color: Appearance['hikaru_color']): string {
-  if (role === 'hikaru_plays') {
-    return color === 'white' ? 'Hikaru juega con blancas' : 'Hikaru juega con negras';
-  }
-  if (role === 'hikaru_faces') {
-    return color === 'white' ? 'Hikaru se enfrenta con blancas' : 'Hikaru se enfrenta con negras';
-  }
-  if (role === 'mutual') return 'Estructura mutua';
-  return 'Sin rol definido';
-}
+export const OPENING_ROLE_LABELS = {
+  hikaru_plays: 'Apertura o defensa de Hikaru',
+  hikaru_faces: 'Apertura o defensa del rival',
+  mutual: 'Estructura compartida',
+  neutral: 'Sin rol definido',
+};
 
 export function outcomeLabel(outcome: Appearance['hikaru_outcome']): string {
   if (outcome === 'win') return 'Victoria';

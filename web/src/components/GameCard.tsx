@@ -7,7 +7,7 @@ import {
   exportAppearancesPgn,
   formatDuration,
   formatTime,
-  openingRoleLabel,
+  OPENING_ROLE_LABELS,
   outcomeLabel,
 } from '../utils/chessHelpers';
 
@@ -37,7 +37,7 @@ export function GameCard({ item, onOpenBoard }: GameCardProps) {
             <span className="ep-pill">Ep. {item.episode_label}</span>
             {item.eco && <span className="eco-pill">{item.eco}</span>}
             <span className={`color-pill ${item.hikaru_color === 'white' ? 'pill-white' : 'pill-black'}`}>
-              {item.hikaru_color === 'white' ? '♔ Blancas' : item.hikaru_color === 'black' ? '♚ Negras' : 'Color ?'}
+              Hikaru: {item.hikaru_color === 'white' ? 'blancas' : item.hikaru_color === 'black' ? 'negras' : 'color sin indicar'}
             </span>
             {isSpecial && (
               <span className="badge badge-warn">{APPEARANCE_TYPE_LABEL[item.appearance_type]}</span>
@@ -55,7 +55,7 @@ export function GameCard({ item, onOpenBoard }: GameCardProps) {
       <div className="card-meta-grid">
         <div>
           <span className="meta-k">Rol:</span>{' '}
-          <span className="meta-v">{openingRoleLabel(item.opening_role, item.hikaru_color)}</span>
+          <span className="meta-v">{OPENING_ROLE_LABELS[item.opening_role ?? 'neutral']}</span>
         </div>
         <div>
           <span className="meta-k">ELO:</span>{' '}
@@ -76,8 +76,8 @@ export function GameCard({ item, onOpenBoard }: GameCardProps) {
       </div>
 
       <div className="card-badges-row">
-        <span className={`badge ${matchMeta.tone}`}>{matchMeta.label}</span>
-        <span className={`badge ${tsMeta.tone}`}>{tsMeta.label}</span>
+        <span className={`badge ${matchMeta.tone}`}>Partida: {matchMeta.label}</span>
+        <span className={`badge ${tsMeta.tone}`}>Minuto del vídeo: {tsMeta.label}</span>
         {item.ply_count ? <span className="badge badge-muted">{Math.ceil(item.ply_count / 2)} jugadas</span> : null}
       </div>
 

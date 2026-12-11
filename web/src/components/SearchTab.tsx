@@ -6,6 +6,9 @@ import {
   exportAppearancesJson,
   exportAppearancesPgn,
   exportCollectionPgn,
+  MATCH_STATUS_META,
+  OPENING_ROLE_LABELS,
+  TS_STATUS_META,
 } from '../utils/chessHelpers';
 import { GameResults } from './GameResults';
 
@@ -48,6 +51,7 @@ export function SearchTab({
   const [outcome, setOutcome] = useState('');
   const [timeControl, setTimeControl] = useState('');
   const [matchStatus, setMatchStatus] = useState('');
+  const [timestampStatus, setTimestampStatus] = useState('');
   const [includeSpecial, setIncludeSpecial] = useState(false);
   const [exportingPgn, setExportingPgn] = useState(false);
   const [pgnError, setPgnError] = useState(false);
@@ -96,6 +100,7 @@ export function SearchTab({
     setOutcome('');
     setTimeControl('');
     setMatchStatus('');
+    setTimestampStatus('');
     setIncludeSpecial(false);
   }
 
@@ -131,6 +136,7 @@ export function SearchTab({
       if (outcome && a.hikaru_outcome !== outcome) return false;
       if (timeControl && a.time_control !== timeControl) return false;
       if (matchStatus && a.match_status !== matchStatus) return false;
+      if (timestampStatus && a.timestamp_status !== timestampStatus) return false;
       if (q) {
         const hay = [
           a.full_name_es,
@@ -166,6 +172,7 @@ export function SearchTab({
     outcome,
     timeControl,
     matchStatus,
+    timestampStatus,
     query,
   ]);
 
@@ -252,9 +259,9 @@ export function SearchTab({
             <label htmlFor="search-role">Rol en la apertura</label>
             <select id="search-role" value={role} onChange={(e) => setRole(e.target.value)}>
               <option value="">Cualquier rol</option>
-              <option value="hikaru_plays">Hikaru juega esta apertura/defensa</option>
-              <option value="hikaru_faces">Hikaru se enfrenta a esta apertura/defensa</option>
-              <option value="mutual">Estructura mutua</option>
+              <option value="hikaru_plays">{OPENING_ROLE_LABELS.hikaru_plays}</option>
+              <option value="hikaru_faces">{OPENING_ROLE_LABELS.hikaru_faces}</option>
+              <option value="mutual">{OPENING_ROLE_LABELS.mutual}</option>
             </select>
           </div>
 
@@ -317,15 +324,22 @@ export function SearchTab({
           </div>
 
           <div className="field">
-            <label htmlFor="search-matchStatus">Estado de verificación</label>
+            <label htmlFor="search-matchStatus">Identidad de la partida</label>
             <select id="search-matchStatus" value={matchStatus} onChange={(e) => setMatchStatus(e.target.value)}>
-              <option value="">Todos los estados</option>
-              <option value="verified">Verificada</option>
-              <option value="high_confidence_unverified_ts">Alta confianza (marca pendiente)</option>
-              <option value="probable">Probable</option>
-              <option value="pending_review">Pendiente de revisión</option>
-              <option value="not_found">No localizada en Chess.com</option>
-              <option value="conflict">Conflicto</option>
+              <option value="">Cualquier estado</option>
+              {Object.entries(MATCH_STATUS_META).map(([value, { label }]) => (
+                <option key={value} value={value}>{label}</option>
+              ))}
+            </select>
+          </div>
+
+          <div className="field">
+            <label htmlFor="search-timestampStatus">Minuto del vídeo</label>
+            <select id="search-timestampStatus" value={timestampStatus} onChange={(e) => setTimestampStatus(e.target.value)}>
+              <option value="">Cualquier estado</option>
+              {Object.entries(TS_STATUS_META).map(([value, { label }]) => (
+                <option key={value} value={value}>{label}</option>
+              ))}
             </select>
           </div>
         </div>
