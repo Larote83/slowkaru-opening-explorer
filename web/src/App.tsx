@@ -1,48 +1,41 @@
-import { useEffect, useMemo, useState } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
 import { BarChart3, Bookmark, Compass, Film, Search } from 'lucide-react';
 import type { Appearance, CatalogData, EpdIndex } from './types';
 import { OpeningExplorerTab } from './components/OpeningExplorerTab';
-import { SearchTab } from './components/SearchTab';
-import { RepertoireTab } from './components/RepertoireTab';
-import { EpisodesTab } from './components/EpisodesTab';
-import { StatsTab } from './components/StatsTab';
-import { PgnModal } from './components/PgnModal';
+
+const SearchTab = lazy(() => import('./components/SearchTab').then((module) => ({ default: module.SearchTab })));
+const RepertoireTab = lazy(() => import('./components/RepertoireTab').then((module) => ({ default: module.RepertoireTab })));
+const EpisodesTab = lazy(() => import('./components/EpisodesTab').then((module) => ({ default: module.EpisodesTab })));
+const StatsTab = lazy(() => import('./components/StatsTab').then((module) => ({ default: module.StatsTab })));
+const PgnModal = lazy(() => import('./components/PgnModal').then((module) => ({ default: module.PgnModal })));
 
 type TabKey = 'explorer' | 'search' | 'repertoire' | 'episodes' | 'stats';
 
-export function App() {
+export default function App() {
   const [tab, setTab] = useState<TabKey>('explorer');
   const [catalog, setCatalog] = useState<CatalogData | null>(null);
   const [epdIndex, setEpdIndex] = useState<EpdIndex | null>(null);
-  const [error, setError] = useState<string>('');
+  const [catalogError, setCatalogError] = useState('');
+  const [epdError, setEpdError] = useState('');
   const [modalItem, setModalItem] = useState<Appearance | null>(null);
 
   useEffect(() => {
-    let cancelled = false;
-    async function load() {
+    const controller = new AbortController();
+    async function load<T>(file: string, onSuccess: (value: T) => void, onError: (message: string) => void) {
       try {
-        const [catRes, epdRes] = await Promise.all([
-          fetch('./data/catalog.json'),
-          fetch('./data/epd_index.json'),
-        ]);
-        if (!catRes.ok || !epdRes.ok) {
-          throw new Error(`Error cargando datos estáticos (${catRes.status}/${epdRes.status})`);
-        }
-        const [catJson, epdJson] = await Promise.all([catRes.json(), epdRes.json()]);
-        if (!cancelled) {
-          setCatalog(catJson);
-          setEpdIndex(epdJson);
-        }
-      } catch (e) {
-        if (!cancelled) {
-          setError(e instanceof Error ? e.message : 'No se pudieron cargar los datos.');
+        const response = await fetch(`./data/${file}`, { signal: controller.signal });
+        if (!response.ok) throw new Error(`No se pudo cargar ${file} (${response.status}).`);
+        const data = await response.json() as T;
+        if (!controller.signal.aborted) onSuccess(data);
+      } catch (error) {
+        if (!controller.signal.aborted) {
+          onError(error instanceof Error ? error.message : `No se pudo cargar ${file}.`);
         }
       }
     }
-    load();
-    return () => {
-      cancelled = true;
-    };
+    void load<CatalogData>('catalog.json', setCatalog, setCatalogError);
+    void load<EpdIndex>('epd_index.json', setEpdIndex, setEpdError);
+    return () => controller.abort();
   }, []);
 
   const appearancesById = useMemo(() => {
@@ -123,14 +116,18 @@ export function App() {
       </header>
 
       <main className="main-content">
-        {error && <div className="error-box">{error}</div>}
-        {!error && (!catalog || !epdIndex) && (
-          <div className="loading-box">Cargando catálogo de Slowkaru e índice de posiciones EPD...</div>
+        {catalogError && <div className="error-box" role="alert">{catalogError}</div>}
+        {tab === 'explorer' && epdError && <div className="error-box" role="alert">{epdError}</div>}
+        {!catalogError && !catalog && (
+          <div className="loading-box" role="status">Cargando catálogo de Slowkaru…</div>
+        )}
+        {tab === 'explorer' && catalog && !epdIndex && !epdError && (
+          <div className="loading-box" role="status">Cargando índice de posiciones…</div>
         )}
 
-        {catalog && epdIndex && (
-          <>
-            {tab === 'explorer' && (
+        {catalog && (
+          <Suspense fallback={<div className="loading-box" role="status">Cargando esta sección…</div>}>
+            {tab === 'explorer' && epdIndex && (
               <OpeningExplorerTab
                 appearancesById={appearancesById}
                 epdIndex={epdIndex}
@@ -166,7 +163,7 @@ export function App() {
                 generatedAt={catalog.generated_at}
               />
             )}
-          </>
+          </Suspense>
         )}
       </main>
 
@@ -179,9 +176,11 @@ export function App() {
         </div>
       </footer>
 
-      <PgnModal item={modalItem} onClose={() => setModalItem(null)} />
+      {modalItem && (
+        <Suspense fallback={<div className="loading-box" role="status">Cargando partida…</div>}>
+          <PgnModal item={modalItem} onClose={() => setModalItem(null)} />
+        </Suspense>
+      )}
     </div>
   );
 }
-
-export default App;
