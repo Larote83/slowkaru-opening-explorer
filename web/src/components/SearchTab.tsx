@@ -1,17 +1,22 @@
 import { useMemo, useState } from 'react';
 import { Database, Download, Filter, X } from 'lucide-react';
-import type { Appearance, Episode, FamilyCatalogItem } from '../types';
+import type { Appearance, CoverageSummary, Episode, FamilyCatalogItem } from '../types';
 import {
   exportAppearancesCsv,
   exportAppearancesJson,
   exportAppearancesPgn,
+  exportCollectionPgn,
+  MATCH_STATUS_META,
+  OPENING_ROLE_LABELS,
+  TS_STATUS_META,
 } from '../utils/chessHelpers';
-import { GameCard } from './GameCard';
+import { GameResults } from './GameResults';
 
 interface SearchTabProps {
   appearances: Appearance[];
   episodes: Episode[];
   familiesCatalog: FamilyCatalogItem[];
+  coverage: Pick<CoverageSummary, 'games_total_chesscom' | 'games_unused_excluded_from_catalog'>;
   onOpenBoard: (item: Appearance) => void;
 }
 
@@ -28,9 +33,11 @@ export function SearchTab({
   appearances,
   episodes,
   familiesCatalog,
+  coverage,
   onOpenBoard,
 }: SearchTabProps) {
   const [query, setQuery] = useState('');
+  const [startFiltersOpen] = useState(() => !window.matchMedia('(max-width: 820px)').matches);
   const [selectedFamilies, setSelectedFamilies] = useState<string[]>([]);
   const [familyPicker, setFamilyPicker] = useState('');
   const [variantQuery, setVariantQuery] = useState('');
@@ -47,12 +54,27 @@ export function SearchTab({
   const [outcome, setOutcome] = useState('');
   const [timeControl, setTimeControl] = useState('');
   const [matchStatus, setMatchStatus] = useState('');
+  const [timestampStatus, setTimestampStatus] = useState('');
   const [includeSpecial, setIncludeSpecial] = useState(false);
+  const [exportingPgn, setExportingPgn] = useState(false);
+  const [pgnError, setPgnError] = useState(false);
 
   const timeControls = useMemo(
     () => Array.from(new Set(appearances.map((a) => a.time_control).filter(Boolean) as string[])).sort(),
     [appearances]
   );
+
+  async function downloadCollection() {
+    setPgnError(false);
+    setExportingPgn(true);
+    try {
+      await exportCollectionPgn(appearances);
+    } catch {
+      setPgnError(true);
+    } finally {
+      setExportingPgn(false);
+    }
+  }
 
   function addFamily(famEn: string) {
     if (!famEn || selectedFamilies.includes(famEn)) return;
@@ -81,6 +103,7 @@ export function SearchTab({
     setOutcome('');
     setTimeControl('');
     setMatchStatus('');
+    setTimestampStatus('');
     setIncludeSpecial(false);
   }
 
@@ -116,6 +139,7 @@ export function SearchTab({
       if (outcome && a.hikaru_outcome !== outcome) return false;
       if (timeControl && a.time_control !== timeControl) return false;
       if (matchStatus && a.match_status !== matchStatus) return false;
+      if (timestampStatus && a.timestamp_status !== timestampStatus) return false;
       if (q) {
         const hay = [
           a.full_name_es,
@@ -151,6 +175,7 @@ export function SearchTab({
     outcome,
     timeControl,
     matchStatus,
+    timestampStatus,
     query,
   ]);
 
@@ -164,183 +189,193 @@ export function SearchTab({
           </button>
         </div>
 
-        <div className="elo-presets-row">
-          <span className="meta-k">Acceso rápido ELO rival:</span>
-          {ELO_PRESETS.map((p) => {
-            const active = minOppElo === p.min && maxOppElo === p.max;
-            return (
-              <button
-                key={p.label}
-                type="button"
-                className={`chip-btn ${active ? 'active' : ''}`}
-                onClick={() => {
-                  setMinOppElo(p.min);
-                  setMaxOppElo(p.max);
-                }}
-              >
-                {p.label}
-              </button>
-            );
-          })}
-        </div>
-
-        <div className="filters-grid">
-          <div className="field">
-            <label>Búsqueda rápida (apertura, ECO, jugada, episodio)</label>
+          <div className="field search-quick">
+            <label htmlFor="search-query">Búsqueda rápida (apertura, ECO, jugada, episodio)</label>
             <input
-              value={query}
+              id="search-query" value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Ej. Caro-Kann, Vienna, B12, #23..."
             />
           </div>
 
-          <div className="field">
-            <label>Añadir familias de aperturas (multiselección)</label>
-            <select value={familyPicker} onChange={(e) => addFamily(e.target.value)}>
-              <option value="">+ Seleccionar apertura/familia...</option>
-              {familiesCatalog.map((f) => (
-                <option key={f.family_en} value={f.family_en}>
-                  {f.family_es} ({f.family_en}) — {f.count}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <div className="field">
-            <label>Variante / Subvariante</label>
-            <input
-              value={variantQuery}
-              onChange={(e) => setVariantQuery(e.target.value)}
-              placeholder="Ej. Avance, Dragón, Mieses..."
-            />
-          </div>
-
-          <div className="field">
-            <label>Código ECO</label>
-            <input
-              value={ecoFilter}
-              onChange={(e) => setEcoFilter(e.target.value)}
-              placeholder="Ej. B12, C26, D00"
-            />
-          </div>
-
-          <div className="field">
-            <label>Color de Hikaru</label>
-            <select value={color} onChange={(e) => setColor(e.target.value)}>
-              <option value="">Ambos colores</option>
-              <option value="white">Blancas</option>
-              <option value="black">Negras</option>
-            </select>
-          </div>
-
-          <div className="field">
-            <label>Rol en la apertura</label>
-            <select value={role} onChange={(e) => setRole(e.target.value)}>
-              <option value="">Cualquier rol</option>
-              <option value="hikaru_plays">Hikaru juega esta apertura/defensa</option>
-              <option value="hikaru_faces">Hikaru se enfrenta a esta apertura/defensa</option>
-              <option value="mutual">Estructura mutua</option>
-            </select>
-          </div>
-
-          <div className="field">
-            <label>ELO rival (mín / máx)</label>
-            <div className="dual-input">
-              <input type="number" value={minOppElo} onChange={(e) => setMinOppElo(e.target.value)} placeholder="Mín" />
-              <input type="number" value={maxOppElo} onChange={(e) => setMaxOppElo(e.target.value)} placeholder="Máx" />
-            </div>
-          </div>
-
-          <div className="field">
-            <label>ELO Hikaru (mín / máx)</label>
-            <div className="dual-input">
-              <input type="number" value={minHikaruElo} onChange={(e) => setMinHikaruElo(e.target.value)} placeholder="Mín" />
-              <input type="number" value={maxHikaruElo} onChange={(e) => setMaxHikaruElo(e.target.value)} placeholder="Máx" />
-            </div>
-          </div>
-
-          <div className="field">
-            <label>Episodio</label>
-            <select value={episodeFilter} onChange={(e) => setEpisodeFilter(e.target.value)}>
-              <option value="">Todos los episodios ({episodes.length})</option>
-              {episodes.map((e) => (
-                <option key={e.video_id} value={e.video_id}>
-                  {e.episode_label || '?'} — {e.title.slice(0, 48)}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <div className="field">
-            <label>Fecha publicación (desde / hasta)</label>
-            <div className="dual-input">
-              <input type="date" value={dateFrom} onChange={(e) => setDateFrom(e.target.value)} />
-              <input type="date" value={dateTo} onChange={(e) => setDateTo(e.target.value)} />
-            </div>
-          </div>
-
-          <div className="field">
-            <label>Resultado</label>
-            <select value={outcome} onChange={(e) => setOutcome(e.target.value)}>
-              <option value="">Todos</option>
-              <option value="win">Victoria de Hikaru</option>
-              <option value="loss">Derrota de Hikaru</option>
-              <option value="draw">Tablas</option>
-            </select>
-          </div>
-
-          <div className="field">
-            <label>Control de tiempo</label>
-            <select value={timeControl} onChange={(e) => setTimeControl(e.target.value)}>
-              <option value="">Todos</option>
-              {timeControls.map((tc) => (
-                <option key={tc} value={tc}>
-                  {tc === '600' ? '10+0 Rápidas (600s)' : tc}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <div className="field">
-            <label>Estado de verificación</label>
-            <select value={matchStatus} onChange={(e) => setMatchStatus(e.target.value)}>
-              <option value="">Todos los estados</option>
-              <option value="verified">Verificada</option>
-              <option value="high_confidence_unverified_ts">Alta confianza (marca pendiente)</option>
-              <option value="probable">Probable</option>
-              <option value="pending_review">Pendiente de revisión</option>
-              <option value="not_found">No localizada en Chess.com</option>
-              <option value="conflict">Conflicto</option>
-            </select>
-          </div>
-        </div>
-
-        {selectedFamilies.length > 0 && (
-          <div className="selected-chips">
-            {selectedFamilies.map((f) => {
-              const meta = familiesCatalog.find((x) => x.family_en === f);
+        <details className="search-filters" open={startFiltersOpen}>
+          <summary>Filtros de búsqueda</summary>
+          <div className="elo-presets-row">
+            <span className="meta-k">Acceso rápido ELO rival:</span>
+            {ELO_PRESETS.map((p) => {
+              const active = minOppElo === p.min && maxOppElo === p.max;
               return (
-                <span key={f} className="active-chip">
-                  {meta ? meta.family_es : f}
-                  <button type="button" onClick={() => removeFamily(f)} aria-label={`Quitar ${f}`}>
-                    <X size={13} />
-                  </button>
-                </span>
+                <button
+                  key={p.label}
+                  type="button"
+                  className={`chip-btn ${active ? 'active' : ''}`}
+                  onClick={() => {
+                    setMinOppElo(p.min);
+                    setMaxOppElo(p.max);
+                  }}
+                >
+                  {p.label}
+                </button>
               );
             })}
           </div>
-        )}
 
-        <div className="filters-footer">
-          <label className="checkbox-label">
-            <input
-              type="checkbox"
-              checked={includeSpecial}
-              onChange={(e) => setIncludeSpecial(e.target.checked)}
-            />
-            Mostrar también ejemplos de terceros (Ep. #7 Phil Gordon), hipotéticas y abortadas
-          </label>
-        </div>
+          <div className="filters-grid">
+            <div className="field">
+              <label htmlFor="search-familyPicker">Añadir familias de aperturas (multiselección)</label>
+              <select id="search-familyPicker" value={familyPicker} onChange={(e) => addFamily(e.target.value)}>
+                <option value="">+ Seleccionar apertura/familia...</option>
+                {familiesCatalog.map((f) => (
+                  <option key={f.family_en} value={f.family_en}>
+                    {f.family_es} ({f.family_en}) — {f.count}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div className="field">
+              <label htmlFor="search-variantQuery">Variante / Subvariante</label>
+              <input
+                id="search-variantQuery" value={variantQuery}
+                onChange={(e) => setVariantQuery(e.target.value)}
+                placeholder="Ej. Avance, Dragón, Mieses..."
+              />
+            </div>
+
+            <div className="field">
+              <label htmlFor="search-ecoFilter">Código ECO</label>
+              <input
+                id="search-ecoFilter" value={ecoFilter}
+                onChange={(e) => setEcoFilter(e.target.value)}
+                placeholder="Ej. B12, C26, D00"
+              />
+            </div>
+
+            <div className="field">
+              <label htmlFor="search-color">Color de Hikaru</label>
+              <select id="search-color" value={color} onChange={(e) => setColor(e.target.value)}>
+                <option value="">Ambos colores</option>
+                <option value="white">Blancas</option>
+                <option value="black">Negras</option>
+              </select>
+            </div>
+
+            <div className="field">
+              <label htmlFor="search-role">Rol en la apertura</label>
+              <select id="search-role" value={role} onChange={(e) => setRole(e.target.value)}>
+                <option value="">Cualquier rol</option>
+                <option value="hikaru_plays">{OPENING_ROLE_LABELS.hikaru_plays}</option>
+                <option value="hikaru_faces">{OPENING_ROLE_LABELS.hikaru_faces}</option>
+                <option value="mutual">{OPENING_ROLE_LABELS.mutual}</option>
+              </select>
+            </div>
+
+            <div className="field">
+              <span className="meta-k" id="search-minOppElo">ELO rival (mín / máx)</span>
+              <div className="dual-input" role="group" aria-labelledby="search-minOppElo">
+                <input type="number" aria-label="ELO mínimo del rival" value={minOppElo} onChange={(e) => setMinOppElo(e.target.value)} placeholder="Mín" />
+                <input type="number" aria-label="ELO máximo del rival" value={maxOppElo} onChange={(e) => setMaxOppElo(e.target.value)} placeholder="Máx" />
+              </div>
+            </div>
+
+            <div className="field">
+              <span className="meta-k" id="search-minHikaruElo">ELO Hikaru (mín / máx)</span>
+              <div className="dual-input" role="group" aria-labelledby="search-minHikaruElo">
+                <input type="number" aria-label="ELO mínimo de Hikaru" value={minHikaruElo} onChange={(e) => setMinHikaruElo(e.target.value)} placeholder="Mín" />
+                <input type="number" aria-label="ELO máximo de Hikaru" value={maxHikaruElo} onChange={(e) => setMaxHikaruElo(e.target.value)} placeholder="Máx" />
+              </div>
+            </div>
+
+            <div className="field">
+              <label htmlFor="search-episodeFilter">Episodio</label>
+              <select id="search-episodeFilter" value={episodeFilter} onChange={(e) => setEpisodeFilter(e.target.value)}>
+                <option value="">Todos los episodios ({episodes.length})</option>
+                {episodes.map((e) => (
+                  <option key={e.video_id} value={e.video_id}>
+                    {e.episode_label || '?'} — {e.title.slice(0, 48)}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div className="field">
+              <span className="meta-k" id="search-dateFrom">Fecha publicación (desde / hasta)</span>
+              <div className="dual-input" role="group" aria-labelledby="search-dateFrom">
+                <input type="date" aria-label="Fecha de publicación desde" value={dateFrom} onChange={(e) => setDateFrom(e.target.value)} />
+                <input type="date" aria-label="Fecha de publicación hasta" value={dateTo} onChange={(e) => setDateTo(e.target.value)} />
+              </div>
+            </div>
+
+            <div className="field">
+              <label htmlFor="search-outcome">Resultado</label>
+              <select id="search-outcome" value={outcome} onChange={(e) => setOutcome(e.target.value)}>
+                <option value="">Todos</option>
+                <option value="win">Victoria de Hikaru</option>
+                <option value="loss">Derrota de Hikaru</option>
+                <option value="draw">Tablas</option>
+              </select>
+            </div>
+
+            <div className="field">
+              <label htmlFor="search-timeControl">Control de tiempo</label>
+              <select id="search-timeControl" value={timeControl} onChange={(e) => setTimeControl(e.target.value)}>
+                <option value="">Todos</option>
+                {timeControls.map((tc) => (
+                  <option key={tc} value={tc}>
+                    {tc === '600' ? '10+0 Rápidas (600s)' : tc}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div className="field">
+              <label htmlFor="search-matchStatus">Identidad de la partida</label>
+              <select id="search-matchStatus" value={matchStatus} onChange={(e) => setMatchStatus(e.target.value)}>
+                <option value="">Cualquier estado</option>
+                {Object.entries(MATCH_STATUS_META).map(([value, { label }]) => (
+                  <option key={value} value={value}>{label}</option>
+                ))}
+              </select>
+            </div>
+
+            <div className="field">
+              <label htmlFor="search-timestampStatus">Minuto del vídeo</label>
+              <select id="search-timestampStatus" value={timestampStatus} onChange={(e) => setTimestampStatus(e.target.value)}>
+                <option value="">Cualquier estado</option>
+                {Object.entries(TS_STATUS_META).map(([value, { label }]) => (
+                  <option key={value} value={value}>{label}</option>
+                ))}
+              </select>
+            </div>
+          </div>
+
+          {selectedFamilies.length > 0 && (
+            <div className="selected-chips">
+              {selectedFamilies.map((f) => {
+                const meta = familiesCatalog.find((x) => x.family_en === f);
+                return (
+                  <span key={f} className="active-chip">
+                    {meta ? meta.family_es : f}
+                    <button type="button" onClick={() => removeFamily(f)} aria-label={`Quitar ${f}`}>
+                      <X size={13} />
+                    </button>
+                  </span>
+                );
+              })}
+            </div>
+          )}
+
+          <div className="filters-footer">
+            <label className="checkbox-label">
+              <input
+                type="checkbox"
+                checked={includeSpecial}
+                onChange={(e) => setIncludeSpecial(e.target.checked)}
+              />
+              Mostrar también ejemplos de terceros (Ep. #7 Phil Gordon), hipotéticas y abortadas
+            </label>
+          </div>
+        </details>
       </div>
 
       <div className="results-toolbar">
@@ -362,23 +397,28 @@ export function SearchTab({
           <span className="meta-k">Colección completa:</span>
           <a className="btn btn-ghost btn-xs" href="./data/slowkaru_all.csv" download>CSV</a>
           <a className="btn btn-ghost btn-xs" href="./data/slowkaru_all.json" download>JSON</a>
-          <a className="btn btn-ghost btn-xs" href="./data/slowkaru_all.pgn" download>PGN</a>
+          <button type="button" className="btn btn-ghost btn-xs" aria-label="Descargar colección PGN" disabled={exportingPgn} onClick={downloadCollection}>
+            {exportingPgn ? 'Preparando PGN…' : 'PGN'}
+          </button>
           <a className="btn btn-ghost btn-xs" href="./data/slowkaru.db" download>
-            <Database size={13} /> SQLite
+            <Database size={13} /> SQLite (base de auditoría)
           </a>
         </div>
       </div>
+
+      <p className="muted-sm download-note">
+        La base SQLite contiene {coverage.games_total_chesscom} partidas de Chess.com,
+        incluidas {coverage.games_unused_excluded_from_catalog} fuera del catálogo.
+      </p>
+
+      {pgnError && <p className="error-inline" role="alert">No se pudo descargar la colección PGN. Vuelve a intentarlo.</p>}
 
       {filtered.length === 0 ? (
         <div className="empty-box">
           No hay partidas que coincidan con estos filtros. Prueba a ampliar el rango de ELO o limpiar los filtros.
         </div>
       ) : (
-        <div className="cards-grid">
-          {filtered.map((item) => (
-            <GameCard key={item.appearance_id} item={item} onOpenBoard={onOpenBoard} />
-          ))}
-        </div>
+        <GameResults items={filtered} onOpenBoard={onOpenBoard} layout="cards-grid" />
       )}
     </section>
   );

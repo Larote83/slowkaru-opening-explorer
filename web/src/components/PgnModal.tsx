@@ -1,10 +1,12 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { Chess } from 'chess.js';
-import type { Key } from 'chessground/types';
+import type { Key } from '@lichess-org/chessground/types';
 import { ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, Download, Play, RotateCw, X } from 'lucide-react';
 import type { Appearance } from '../types';
 import { exportAppearancesPgn, formatTime } from '../utils/chessHelpers';
 import { ChessgroundBoard } from './ChessgroundBoard';
+import { VideoLink } from './VideoLink';
+import { OnlineContext } from '../utils/connection';
 
 interface PgnModalProps {
   item: Appearance | null;
@@ -12,6 +14,9 @@ interface PgnModalProps {
 }
 
 export function PgnModal({ item, onClose }: PgnModalProps) {
+  const online = useContext(OnlineContext);
+  const dialogRef = useRef<HTMLDialogElement>(null);
+  const closeRef = useRef<HTMLButtonElement>(null);
   const [ply, setPly] = useState(0);
   const [orientation, setOrientation] = useState<'white' | 'black'>('white');
 
@@ -45,32 +50,48 @@ export function PgnModal({ item, onClose }: PgnModalProps) {
   }, [item, timeline.length]);
 
   useEffect(() => {
-    if (!item) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
-      if (e.key === 'ArrowLeft') setPly((p) => Math.max(0, p - 1));
-      if (e.key === 'ArrowRight') setPly((p) => Math.min(timeline.length - 1, p + 1));
+    const dialog = dialogRef.current;
+    if (!item || !dialog) return;
+    const previouslyFocused = document.activeElement;
+    dialog.showModal();
+    closeRef.current?.focus();
+    return () => {
+      dialog.close();
+      if (previouslyFocused instanceof HTMLElement) previouslyFocused.focus();
     };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [item, onClose, timeline.length]);
+  }, [item]);
 
   if (!item) return null;
   const current = timeline[Math.min(ply, timeline.length - 1)];
 
   return (
-    <div className="modal-backdrop" onClick={onClose}>
-      <div className="modal-box" onClick={(e) => e.stopPropagation()}>
+    <dialog
+      ref={dialogRef}
+      className="modal-backdrop"
+      aria-labelledby="pgn-title"
+      onCancel={(event) => {
+        event.preventDefault();
+        onClose();
+      }}
+      onClick={(event) => {
+        if (event.target === event.currentTarget) onClose();
+      }}
+      onKeyDown={(event) => {
+        if (event.key === 'ArrowLeft') setPly((p) => Math.max(0, p - 1));
+        if (event.key === 'ArrowRight') setPly((p) => Math.min(timeline.length - 1, p + 1));
+      }}
+    >
+      <div className="modal-box">
         <div className="modal-header">
           <div>
             <div className="ep-pill">Ep. {item.episode_label} · {formatTime(item.game_start_sec)}</div>
-            <h3>{item.full_name_es || item.full_name_en || 'Partida'}</h3>
+            <h2 id="pgn-title">{item.full_name_es || item.full_name_en || 'Partida'}</h2>
             <div className="muted-sm">
               Hikaru ({item.hikaru_color === 'white' ? 'Blancas' : 'Negras'}, {item.hikaru_elo ?? '?'}) vs{' '}
               {item.opponent_username || 'Rival'} ({item.opponent_elo ?? '?'}) · {item.result || '*'}
             </div>
           </div>
-          <button type="button" className="icon-btn" onClick={onClose} aria-label="Cerrar">
+          <button ref={closeRef} type="button" className="icon-btn" onClick={onClose} aria-label="Cerrar">
             <X size={18} />
           </button>
         </div>
@@ -83,16 +104,16 @@ export function PgnModal({ item, onClose }: PgnModalProps) {
               lastMove={current.lastMove}
             />
             <div className="board-controls">
-              <button type="button" className="btn btn-ghost" onClick={() => setPly(0)}><ChevronsLeft size={16} /></button>
-              <button type="button" className="btn btn-ghost" onClick={() => setPly((p) => Math.max(0, p - 1))}><ChevronLeft size={16} /></button>
-              <span className="ply-counter">Jugada {ply} / {timeline.length - 1}</span>
-              <button type="button" className="btn btn-ghost" onClick={() => setPly((p) => Math.min(timeline.length - 1, p + 1))}><ChevronRight size={16} /></button>
-              <button type="button" className="btn btn-ghost" onClick={() => setPly(timeline.length - 1)}><ChevronsRight size={16} /></button>
+              <button type="button" className="btn btn-ghost" onClick={() => setPly(0)} aria-label="Primera posición"><ChevronsLeft size={16} /></button>
+              <button type="button" className="btn btn-ghost" onClick={() => setPly((p) => Math.max(0, p - 1))} aria-label="Jugada anterior"><ChevronLeft size={16} /></button>
+              <span className="ply-counter" role="status">Jugada {ply} / {timeline.length - 1}</span>
+              <button type="button" className="btn btn-ghost" onClick={() => setPly((p) => Math.min(timeline.length - 1, p + 1))} aria-label="Jugada siguiente"><ChevronRight size={16} /></button>
+              <button type="button" className="btn btn-ghost" onClick={() => setPly(timeline.length - 1)} aria-label="Última posición"><ChevronsRight size={16} /></button>
               <button
                 type="button"
                 className="btn btn-ghost"
                 onClick={() => setOrientation((o) => (o === 'white' ? 'black' : 'white'))}
-                title="Girar tablero"
+                aria-label="Girar tablero"
               >
                 <RotateCw size={15} />
               </button>
@@ -105,6 +126,7 @@ export function PgnModal({ item, onClose }: PgnModalProps) {
                 <button
                   key={idx}
                   type="button"
+                  aria-current={ply === idx + 1 ? 'step' : undefined}
                   className={`move-chip ${ply === idx + 1 ? 'active' : ''}`}
                   onClick={() => setPly(idx + 1)}
                 >
@@ -114,11 +136,14 @@ export function PgnModal({ item, onClose }: PgnModalProps) {
               ))}
             </div>
 
+            {!online && item.youtube_game_url && (
+              <p className="muted-sm" role="status">Sin conexión. El vídeo de YouTube requiere Internet.</p>
+            )}
             <div className="modal-footer-actions">
               {item.youtube_game_url && (
-                <a href={item.youtube_game_url} target="_blank" rel="noopener noreferrer" className="btn btn-primary">
+                <VideoLink href={item.youtube_game_url} className="btn btn-primary">
                   <Play size={15} /> Ver en YouTube ({formatTime(item.game_start_sec)})
-                </a>
+                </VideoLink>
               )}
               <button
                 type="button"
@@ -131,6 +156,6 @@ export function PgnModal({ item, onClose }: PgnModalProps) {
           </div>
         </div>
       </div>
-    </div>
+    </dialog>
   );
 }

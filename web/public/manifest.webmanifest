@@ -1,0 +1,16 @@
+{
+  "id": "./",
+  "name": "Master Slowkaru Opening Explorer",
+  "short_name": "Slowkaru",
+  "lang": "es",
+  "description": "Explorador de aperturas, tablero y partidas de Master Slowkaru.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "theme_color": "#070d18",
+  "background_color": "#0b1220",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}

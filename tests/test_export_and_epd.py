@@ -45,6 +45,7 @@ def test_catalog_excludes_unused_chesscom_games_and_preserves_verification_truth
                 """
             )
         }
+        db_episode_ids = {row[0] for row in conn.execute("SELECT video_id FROM episodes")}
         db_app_count = conn.execute("SELECT COUNT(*) FROM video_appearances").fetchone()[0]
         db_verified_count = conn.execute(
             "SELECT COUNT(*) FROM video_appearances WHERE match_status = 'verified'"
@@ -58,7 +59,8 @@ def test_catalog_excludes_unused_chesscom_games_and_preserves_verification_truth
 
     assert len(catalog["appearances"]) == db_app_count
     assert catalog["coverage"]["appearances_by_match_status"].get("verified", 0) == db_verified_count
-    assert catalog["coverage"]["episodes_total"] == len(catalog["episodes"]) == 67
+    assert catalog["coverage"]["episodes_total"] == len(catalog["episodes"]) == len(db_episode_ids)
+    assert {episode["video_id"] for episode in catalog["episodes"]} == db_episode_ids
 
     # Special appearance types remain clearly separated and labeled
     third_party = [a for a in catalog["appearances"] if a["appearance_type"] == "third_party_example"]

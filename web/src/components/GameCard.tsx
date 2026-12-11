@@ -1,3 +1,4 @@
+import { useId, useState } from 'react';
 import { Download, ExternalLink, Eye, Play, Sparkles } from 'lucide-react';
 import type { Appearance } from '../types';
 import {
@@ -7,9 +8,10 @@ import {
   exportAppearancesPgn,
   formatDuration,
   formatTime,
-  openingRoleLabel,
+  OPENING_ROLE_LABELS,
   outcomeLabel,
 } from '../utils/chessHelpers';
+import { VideoLink } from './VideoLink';
 
 interface GameCardProps {
   item: Appearance;
@@ -17,6 +19,8 @@ interface GameCardProps {
 }
 
 export function GameCard({ item, onOpenBoard }: GameCardProps) {
+  const moreId = useId();
+  const [moreOpen, setMoreOpen] = useState(false);
   const matchMeta = MATCH_STATUS_META[item.match_status] || {
     label: item.match_status,
     tone: 'badge-muted',
@@ -30,14 +34,14 @@ export function GameCard({ item, onOpenBoard }: GameCardProps) {
   const showEnSub = item.full_name_en && item.full_name_en !== titleEs;
 
   return (
-    <article className={`game-card ${isSpecial ? 'game-card-special' : ''}`}>
+    <article className={`game-card ${isSpecial ? 'game-card-special' : ''} ${moreOpen ? 'game-card-expanded' : ''}`}>
       <div className="card-head">
         <div className="card-title-block">
           <div className="card-tags-top">
             <span className="ep-pill">Ep. {item.episode_label}</span>
             {item.eco && <span className="eco-pill">{item.eco}</span>}
             <span className={`color-pill ${item.hikaru_color === 'white' ? 'pill-white' : 'pill-black'}`}>
-              {item.hikaru_color === 'white' ? '♔ Blancas' : item.hikaru_color === 'black' ? '♚ Negras' : 'Color ?'}
+              Hikaru: {item.hikaru_color === 'white' ? 'blancas' : item.hikaru_color === 'black' ? 'negras' : 'color sin indicar'}
             </span>
             {isSpecial && (
               <span className="badge badge-warn">{APPEARANCE_TYPE_LABEL[item.appearance_type]}</span>
@@ -55,7 +59,7 @@ export function GameCard({ item, onOpenBoard }: GameCardProps) {
       <div className="card-meta-grid">
         <div>
           <span className="meta-k">Rol:</span>{' '}
-          <span className="meta-v">{openingRoleLabel(item.opening_role, item.hikaru_color)}</span>
+          <span className="meta-v">{OPENING_ROLE_LABELS[item.opening_role ?? 'neutral']}</span>
         </div>
         <div>
           <span className="meta-k">ELO:</span>{' '}
@@ -76,8 +80,8 @@ export function GameCard({ item, onOpenBoard }: GameCardProps) {
       </div>
 
       <div className="card-badges-row">
-        <span className={`badge ${matchMeta.tone}`}>{matchMeta.label}</span>
-        <span className={`badge ${tsMeta.tone}`}>{tsMeta.label}</span>
+        <span className={`badge ${matchMeta.tone}`}>Partida: {matchMeta.label}</span>
+        <span className={`badge ${tsMeta.tone}`}>Minuto del vídeo: {tsMeta.label}</span>
         {item.ply_count ? <span className="badge badge-muted">{Math.ceil(item.ply_count / 2)} jugadas</span> : null}
       </div>
 
@@ -96,35 +100,46 @@ export function GameCard({ item, onOpenBoard }: GameCardProps) {
 
       <div className="card-actions">
         {item.youtube_game_url && (
-          <a
+          <VideoLink
             href={item.youtube_game_url}
-            target="_blank"
-            rel="noopener noreferrer"
             className="btn btn-primary"
           >
-            <Play size={15} /> Ver partida en YouTube ({formatTime(item.game_start_sec)})
-          </a>
+            <Play size={15} />
+            <span className="card-video-full">Ver partida en YouTube ({formatTime(item.game_start_sec)})</span>
+            <span className="card-video-short">YouTube ({formatTime(item.game_start_sec)})</span>
+          </VideoLink>
         )}
+        {item.moves_uci && (
+          <button type="button" className="btn btn-ghost" onClick={() => onOpenBoard(item)}>
+            <Eye size={14} /> Tablero
+          </button>
+        )}
+        <button
+          type="button"
+          className="btn btn-ghost card-more-trigger"
+          aria-label="Más acciones y detalles"
+          aria-expanded={moreOpen}
+          aria-controls={moreId}
+          onClick={() => setMoreOpen((open) => !open)}
+        >⋯</button>
+      </div>
+      <div id={moreId} className="card-secondary-actions">
         {item.youtube_analysis_url && (
-          <a
+          <VideoLink
             href={item.youtube_analysis_url}
-            target="_blank"
-            rel="noopener noreferrer"
             className="btn btn-secondary"
           >
             <Sparkles size={14} /> Ver análisis ({formatTime(item.analysis_start_sec)})
-          </a>
+          </VideoLink>
         )}
         {item.youtube_intro_url && (
-          <a
+          <VideoLink
             href={item.youtube_intro_url}
-            target="_blank"
-            rel="noopener noreferrer"
             className="btn btn-ghost"
             title="Ir a la introducción educativa antes de la partida"
           >
             Intro ({formatTime(item.introduction_start_sec)})
-          </a>
+          </VideoLink>
         )}
         {item.chesscom_url && (
           <a
@@ -135,11 +150,6 @@ export function GameCard({ item, onOpenBoard }: GameCardProps) {
           >
             <ExternalLink size={14} /> Chess.com
           </a>
-        )}
-        {item.moves_uci && (
-          <button type="button" className="btn btn-ghost" onClick={() => onOpenBoard(item)}>
-            <Eye size={14} /> Tablero
-          </button>
         )}
         {item.moves_san && (
           <button

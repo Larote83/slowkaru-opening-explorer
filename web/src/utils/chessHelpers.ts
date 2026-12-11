@@ -1,15 +1,34 @@
 import { Chess } from 'chess.js';
-import type { Appearance, AppearanceType, MatchStatus, TimestampStatus } from '../types';
+import type { Appearance, AppearanceType, EpdIndexEntry, MatchStatus, TimestampStatus } from '../types';
 
 /**
  * Produce canonical 4-field EPD identical to python-chess `board.epd()`:
  * field 4 (en passant) is kept ONLY if a legal en passant capture exists, otherwise '-'.
  */
 export function canonicalEpd(chess: Chess): string {
-  const parts = chess.fen().split(' ');
-  const hasLegalEp = chess.moves({ verbose: true }).some((m) => m.flags.includes('e'));
-  const ep = hasLegalEp ? parts[3] : '-';
-  return `${parts[0]} ${parts[1]} ${parts[2]} ${ep}`;
+  return chess.fen().split(' ', 4).join(' ');
+}
+
+// Matches the default export depth in pipeline/04_export_and_audit.py.
+const INDEX_MAX_PLY = 40;
+
+export function filteredContinuations(epd: string, entry: EpdIndexEntry, appearances: Appearance[]) {
+  const validMoves = new Map(Object.entries(entry.m).map(([san, move]) => [move.u, san]));
+  const counts = new Map<string, number>();
+  for (const app of appearances) {
+    if (!app.moves_uci) continue;
+    const board = new Chess();
+    const seen = new Set<string>();
+    for (const uci of app.moves_uci.split(/\s+/).slice(0, INDEX_MAX_PLY)) {
+      const san = validMoves.get(uci);
+      if (san && !seen.has(san) && canonicalEpd(board) === epd) {
+        counts.set(san, (counts.get(san) ?? 0) + 1);
+        seen.add(san);
+      }
+      board.move({ from: uci.slice(0, 2), to: uci.slice(2, 4), promotion: uci[4] });
+    }
+  }
+  return [...counts].map(([san, n]) => ({ san, n }));
 }
 
 export function formatTime(sec: number | null | undefined): string {
@@ -33,19 +52,19 @@ export function formatDuration(sec: number | null | undefined): string {
 }
 
 export const MATCH_STATUS_META: Record<MatchStatus, { label: string; tone: string }> = {
-  verified: { label: 'Verificada', tone: 'badge-ok' },
-  high_confidence_unverified_ts: { label: 'Alta confianza (marca pendiente)', tone: 'badge-info' },
+  verified: { label: 'Confirmada manualmente', tone: 'badge-ok' },
+  high_confidence_unverified_ts: { label: 'Emparejada con alta confianza', tone: 'badge-info' },
   probable: { label: 'Probable', tone: 'badge-warn' },
   pending_review: { label: 'Pendiente de revisión', tone: 'badge-warn' },
-  not_found: { label: 'No localizada en Chess.com', tone: 'badge-err' },
+  not_found: { label: 'Sin partida enlazada de Chess.com', tone: 'badge-err' },
   conflict: { label: 'Conflicto entre fuentes', tone: 'badge-err' },
 };
 
 export const TS_STATUS_META: Record<TimestampStatus, { label: string; tone: string }> = {
-  verified_exact: { label: 'Marca exacta (±1s)', tone: 'badge-ok' },
-  estimated_cv: { label: 'Marca estimada CV', tone: 'badge-info' },
-  estimated_asr: { label: 'Marca estimada ASR', tone: 'badge-warn' },
-  unverified: { label: 'Sin verificar', tone: 'badge-muted' },
+  verified_exact: { label: 'Confirmado manualmente (±1 s)', tone: 'badge-ok' },
+  estimated_cv: { label: 'Estimado por las imágenes', tone: 'badge-info' },
+  estimated_asr: { label: 'Estimado por los subtítulos', tone: 'badge-warn' },
+  unverified: { label: 'Pendiente de confirmar', tone: 'badge-muted' },
 };
 
 export const APPEARANCE_TYPE_LABEL: Record<AppearanceType, string> = {
@@ -56,16 +75,12 @@ export const APPEARANCE_TYPE_LABEL: Record<AppearanceType, string> = {
   aborted: 'Partida abortada',
 };
 
-export function openingRoleLabel(role: Appearance['opening_role'], color: Appearance['hikaru_color']): string {
-  if (role === 'hikaru_plays') {
-    return color === 'white' ? 'Hikaru juega con blancas' : 'Hikaru juega con negras';
-  }
-  if (role === 'hikaru_faces') {
-    return color === 'white' ? 'Hikaru se enfrenta con blancas' : 'Hikaru se enfrenta con negras';
-  }
-  if (role === 'mutual') return 'Estructura mutua';
-  return 'Sin rol definido';
-}
+export const OPENING_ROLE_LABELS = {
+  hikaru_plays: 'Apertura o defensa de Hikaru',
+  hikaru_faces: 'Apertura o defensa del rival',
+  mutual: 'Estructura compartida',
+  neutral: 'Sin rol definido',
+};
 
 export function outcomeLabel(outcome: Appearance['hikaru_outcome']): string {
   if (outcome === 'win') return 'Victoria';
@@ -163,4 +178,26 @@ export function exportAppearancesPgn(items: Appearance[], filename = 'slowkaru_f
   const valid = items.filter((a) => a.moves_san);
   const body = valid.map(buildSinglePgn).join('\n\n') + '\n';
   triggerDownload(filename, body, 'application/x-chess-pgn;charset=utf-8;');
+}
+
+/** Update the classification of an existing collection while preserving its historical PGN metadata. */
+export function alignCollectionEco(pgn: string, items: Appearance[]): string {
+  const openings = new Map(items.map((item) => [`${item.video_id}/${item.appearance_order}`, item.eco]));
+  return pgn.replace(/^\[Event [^\r\n]+\]\r?\n(?:\[[^\r\n]*\]\r?\n)*/gm, (headers) => {
+    const video = headers.match(/^\[SlowkaruVideoId "([^"]+)"\]/m)?.[1];
+    const order = headers.match(/^\[SlowkaruAppearanceOrder "(\d+)"\]/m)?.[1];
+    const eco = openings.get(`${video}/${order}`);
+    const original = headers.match(/^\[ECO "([^"]+)"\](\r?\n)/m);
+    if (!eco || original?.[1] === eco) return headers;
+    if (!original) return headers + `[ECO "${eco}"]${headers.includes('\r\n') ? '\r\n' : '\n'}`;
+    const [, sourceEco, newline] = original;
+    return headers.replace(original[0], `[ECO "${eco}"]${newline}[ECOChessCom "${sourceEco}"]${newline}`);
+  });
+}
+
+export async function exportCollectionPgn(items: Appearance[]): Promise<void> {
+  const response = await fetch('./data/slowkaru_all.pgn');
+  if (!response.ok) throw new Error('No se pudo descargar la colección PGN.');
+  const pgn = alignCollectionEco(await response.text(), items);
+  triggerDownload('slowkaru_all.pgn', pgn, 'application/x-chess-pgn;charset=utf-8;');
 }

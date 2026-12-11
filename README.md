@@ -4,7 +4,7 @@ Aplicación web estática y pipeline reproducible de datos + visión artificial 
 
 ## Características principales
 
-- **Explorador interactivo de aperturas (`chessground` + `chess.js`):** realiza jugadas legales, retrocede/avanza, gira el tablero, pega una secuencia SAN o importa una posición FEN/EPD para localizar todas las partidas de Slowkaru que alcanzan esa posición (**con soporte de transposiciones** por EPD canónico de 4 campos) y sus continuaciones con recuento.
+- **Explorador interactivo de aperturas (`@lichess-org/chessground` + `chess.js`):** realiza jugadas legales, retrocede/avanza, gira el tablero, pega una secuencia SAN o importa una posición FEN/EPD para localizar todas las partidas de Slowkaru que alcanzan esa posición (**con soporte de transposiciones** por EPD canónico de 4 campos) y sus continuaciones con recuento.
 - **Buscador avanzado:** selección múltiple de familias de aperturas (bilingüe ES/EN), variante/subvariante, código ECO, color de Hikaru, rol (`Hikaru juega` vs `Hikaru se enfrenta a`), accesos rápidos y rangos personalizados de ELO del rival y de Hikaru, episodio, fecha, resultado, control de tiempo y estado real de verificación.
 - **Repertorio personal (`localStorage`):** preset opcional preconfigurado para nivel principiante/intermedio (`600–1000` ELO en Chess.com) con Ruy López (blancas), Apertura Vienesa (blancas), Caro-Kann (negras) e India de Rey (negras), completamente editable y sin limitar el resto de la base de datos.
 - **Explorador de episodios:** todos los episodios ordenados (`#1`–`#66`, incluyendo `#11` recuperado fuera de la playlist oficial, `#39a/#39b` y `#52`), desplegando cada partida en su orden real de aparición.
@@ -40,7 +40,7 @@ slowkaru-opening-explorer/
 ### Requisitos del sistema
 - **Python** ≥ 3.11 (probado con 3.14)
 - **SQLite3** CLI y **FFmpeg** (para análisis visual con OpenCV/yt-dlp)
-- **Node.js** ≥ 20 y **npm** (para compilar la aplicación web en `web/`)
+- **Node.js** ≥ 24 y **npm** (para compilar la aplicación web en `web/`)
 
 ### Instalación local
 ```bash
@@ -53,10 +53,12 @@ pip install -r requirements.txt
 sqlite3 data/slowkaru.db < db/schema.sql
 
 # 3. Dependencias frontend
-npm --prefix web install
+(cd web && npm ci)
 ```
 
 No se requieren credenciales, API keys ni servicios de pago.
+
+La tarea semanal usa `requirements-ci.txt` para repetir exactamente las versiones de Python 3.12. Cuando cambie `requirements.txt`, actualiza también el archivo de la tarea con `uv pip compile --python-version 3.12 --python-platform x86_64-manylinux_2_28 requirements.txt -o requirements-ci.txt` y pasa las pruebas.
 
 ---
 
@@ -109,6 +111,23 @@ Los tests verifican:
 
 1. **Despliegue estático:** `web/vite.config.ts` usa `base: './'`, por lo que `web/dist` funciona en cualquier ruta de GitHub Pages (`https://<usuario>.github.io/<repo>/`) o servidor estático sin backend.
 2. **Actualización automática:** `.github/workflows/incremental-sync.yml` puede ejecutarse semanalmente por `cron` o manualmente desde la pestaña *Actions* (`workflow_dispatch`). Detecta nuevos episodios, descarga los archivos mensuales nuevos de `ch355isgrt`, procesa únicamente los episodios pendientes, ejecuta `pytest` + `npm run build` y abre un Pull Request con los cambios para revisión antes de publicar.
+
+---
+
+## Instalar en el iPhone y usar sin conexión
+
+Cuando esta versión esté publicada en GitHub Pages:
+
+1. Abre [Master Slowkaru Opening Explorer](https://larote83.github.io/slowkaru-opening-explorer/) en **Safari**.
+2. Pulsa **Compartir** y elige **Añadir a pantalla de inicio**. Según el diseño de Safari, **Compartir** puede estar dentro del menú de la página.
+3. Activa **Abrir como app web** si aparece y toca **Añadir**.
+4. Abre **Slowkaru** desde su icono con Internet y espera a que diga **Tablero e índice disponibles sin conexión**. Después puedes probarlo en modo avión.
+
+Puedes abrir el tablero, buscar partidas, ver episodios y consultar tu repertorio sin Internet. Los vídeos de YouTube requieren conexión. [Guía de instalación de Apple](https://support.apple.com/es-mx/guide/iphone/iphea86e5236/ios)
+
+La app busca versiones nuevas al volver a abrirla o al recuperar la conexión. También puedes pulsar **Buscar actualizaciones**. Cuando esté completamente descargada, pulsa **Actualizar ahora**. La página vuelve a abrirse con el catálogo y el índice nuevos. Tu repertorio se conserva.
+
+La compilación de producción genera `web/dist/sw.js` y le da una versión basada en la app y en los dos JSON publicados. Una descarga incompleta deja activa la versión guardada. El manifiesto y la caché usan rutas relativas al directorio de publicación, incluida la subruta de GitHub Pages.
 
 ---
 

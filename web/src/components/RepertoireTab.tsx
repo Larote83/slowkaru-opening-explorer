@@ -163,23 +163,19 @@ export function RepertoireTab({
               <div
                 key={line.id}
                 className={`rep-item ${activeLine?.id === line.id ? 'active' : ''}`}
-                onClick={() => setSelectedId(line.id)}
               >
-                <div className="rep-item-main">
+                <button type="button" className="rep-item-main" aria-pressed={activeLine?.id === line.id} onClick={() => setSelectedId(line.id)}>
                   <strong>{line.label}</strong>
-                  <div className="muted-sm">
+                  <span className="muted-sm">
                     {line.hikaru_color === 'white' ? '♔ Blancas' : '♚ Negras'} ·{' '}
                     <b>{countStrict}</b> en rango ELO ({countAll} en toda la serie)
-                  </div>
-                </div>
+                  </span>
+                </button>
                 <button
                   type="button"
                   className="icon-btn"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    removeLine(line.id);
-                  }}
-                  aria-label="Eliminar"
+                  onClick={() => removeLine(line.id)}
+                  aria-label={`Eliminar ${line.label}`}
                 >
                   <Trash2 size={14} />
                 </button>
@@ -189,21 +185,21 @@ export function RepertoireTab({
         </div>
 
         <div className="rep-add-box">
-          <h4>Añadir apertura al repertorio</h4>
+          <h3>Añadir apertura al repertorio</h3>
           <div className="rep-add-grid">
-            <select value={newFam} onChange={(e) => setNewFam(e.target.value)}>
+            <select aria-label="Familia de apertura" value={newFam} onChange={(e) => setNewFam(e.target.value)}>
               {familiesCatalog.map((f) => (
                 <option key={f.family_en} value={f.family_en}>
                   {f.family_es} ({f.count})
                 </option>
               ))}
             </select>
-            <select value={newColor} onChange={(e) => setNewColor(e.target.value as 'white' | 'black')}>
+            <select aria-label="Color de Hikaru" value={newColor} onChange={(e) => setNewColor(e.target.value as 'white' | 'black')}>
               <option value="white">Hikaru con blancas</option>
               <option value="black">Hikaru con negras</option>
             </select>
-            <input type="number" value={newMinElo} onChange={(e) => setNewMinElo(e.target.value)} placeholder="ELO mín" />
-            <input type="number" value={newMaxElo} onChange={(e) => setNewMaxElo(e.target.value)} placeholder="ELO máx" />
+            <input type="number" aria-label="ELO mínimo del rival" value={newMinElo} onChange={(e) => setNewMinElo(e.target.value)} placeholder="ELO mín" />
+            <input type="number" aria-label="ELO máximo del rival" value={newMaxElo} onChange={(e) => setNewMaxElo(e.target.value)} placeholder="ELO máx" />
             <button type="button" className="btn btn-primary" onClick={addLine}>
               <Plus size={14} /> Añadir
             </button>

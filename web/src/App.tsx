@@ -1,48 +1,44 @@
-import { useEffect, useMemo, useState } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
 import { BarChart3, Bookmark, Compass, Film, Search } from 'lucide-react';
 import type { Appearance, CatalogData, EpdIndex } from './types';
 import { OpeningExplorerTab } from './components/OpeningExplorerTab';
-import { SearchTab } from './components/SearchTab';
-import { RepertoireTab } from './components/RepertoireTab';
-import { EpisodesTab } from './components/EpisodesTab';
-import { StatsTab } from './components/StatsTab';
-import { PgnModal } from './components/PgnModal';
+import { PwaStatus } from './components/PwaStatus';
+import { OnlineContext, useOnlineStatus } from './utils/connection';
+
+const SearchTab = lazy(() => import('./components/SearchTab').then((module) => ({ default: module.SearchTab })));
+const RepertoireTab = lazy(() => import('./components/RepertoireTab').then((module) => ({ default: module.RepertoireTab })));
+const EpisodesTab = lazy(() => import('./components/EpisodesTab').then((module) => ({ default: module.EpisodesTab })));
+const StatsTab = lazy(() => import('./components/StatsTab').then((module) => ({ default: module.StatsTab })));
+const PgnModal = lazy(() => import('./components/PgnModal').then((module) => ({ default: module.PgnModal })));
 
 type TabKey = 'explorer' | 'search' | 'repertoire' | 'episodes' | 'stats';
 
-export function App() {
+export default function App() {
+  const online = useOnlineStatus();
   const [tab, setTab] = useState<TabKey>('explorer');
   const [catalog, setCatalog] = useState<CatalogData | null>(null);
   const [epdIndex, setEpdIndex] = useState<EpdIndex | null>(null);
-  const [error, setError] = useState<string>('');
+  const [catalogError, setCatalogError] = useState('');
+  const [epdError, setEpdError] = useState('');
   const [modalItem, setModalItem] = useState<Appearance | null>(null);
 
   useEffect(() => {
-    let cancelled = false;
-    async function load() {
+    const controller = new AbortController();
+    async function load<T>(file: string, onSuccess: (value: T) => void, onError: (message: string) => void) {
       try {
-        const [catRes, epdRes] = await Promise.all([
-          fetch('./data/catalog.json'),
-          fetch('./data/epd_index.json'),
-        ]);
-        if (!catRes.ok || !epdRes.ok) {
-          throw new Error(`Error cargando datos estáticos (${catRes.status}/${epdRes.status})`);
-        }
-        const [catJson, epdJson] = await Promise.all([catRes.json(), epdRes.json()]);
-        if (!cancelled) {
-          setCatalog(catJson);
-          setEpdIndex(epdJson);
-        }
-      } catch (e) {
-        if (!cancelled) {
-          setError(e instanceof Error ? e.message : 'No se pudieron cargar los datos.');
+        const response = await fetch(`./data/${file}`, { signal: controller.signal });
+        if (!response.ok) throw new Error(`No se pudo cargar ${file} (${response.status}).`);
+        const data = await response.json() as T;
+        if (!controller.signal.aborted) onSuccess(data);
+      } catch (error) {
+        if (!controller.signal.aborted) {
+          onError(error instanceof Error ? error.message : `No se pudo cargar ${file}.`);
         }
       }
     }
-    load();
-    return () => {
-      cancelled = true;
-    };
+    void load<CatalogData>('catalog.json', setCatalog, setCatalogError);
+    void load<EpdIndex>('epd_index.json', setEpdIndex, setEpdError);
+    return () => controller.abort();
   }, []);
 
   const appearancesById = useMemo(() => {
@@ -56,127 +52,150 @@ export function App() {
   }, [catalog]);
 
   return (
-    <div className="app-shell">
-      <header className="top-header">
-        <div className="brand-row">
-          <div>
-            <h1>Master Slowkaru Opening Explorer</h1>
-            <p className="subtitle">
-              Índice interactivo de aperturas, posiciones y marcas temporales de la serie educativa del GM Hikaru Nakamura
-            </p>
-          </div>
-          {catalog && (
-            <div className="header-pills">
-              <span className="badge badge-info">{catalog.coverage.episodes_total} episodios</span>
-              <span className="badge badge-info">
-                {catalog.coverage.appearances_played_matched} partidas emparejadas
-              </span>
-              <span className="badge badge-muted">
-                {catalog.coverage.epd_positions_indexed.toLocaleString('es-ES')} posiciones EPD
-              </span>
+    <OnlineContext.Provider value={online}>
+      <div className="app-shell">
+        <header className="top-header">
+          <div className="brand-row">
+            <div>
+              <h1>Master Slowkaru Opening Explorer</h1>
+              <p className="subtitle">
+                Índice interactivo de aperturas, posiciones y marcas temporales de la serie educativa del GM Hikaru Nakamura
+              </p>
             </div>
+            {catalog && (
+              <div className="header-pills">
+                <span className="badge badge-info">{catalog.coverage.episodes_total} episodios</span>
+                <span className="badge badge-info">
+                  {catalog.coverage.appearances_played_matched} partidas emparejadas
+                </span>
+                <span className="badge badge-muted">
+                  {catalog.coverage.epd_positions_indexed.toLocaleString('es-ES')} posiciones EPD
+                </span>
+              </div>
+            )}
+          </div>
+
+          <nav className="main-nav" aria-label="Navegación principal">
+            <button
+              type="button"
+              className={`nav-btn ${tab === 'explorer' ? 'active' : ''}`}
+              aria-current={tab === 'explorer' ? 'page' : undefined}
+              onClick={() => setTab('explorer')}
+            >
+              <Compass aria-hidden="true" size={16} />
+              <span className="nav-full">Explorador de tablero</span>
+              <span className="nav-short">Tablero</span>
+            </button>
+            <button
+              type="button"
+              className={`nav-btn ${tab === 'search' ? 'active' : ''}`}
+              aria-current={tab === 'search' ? 'page' : undefined}
+              onClick={() => setTab('search')}
+            >
+              <Search aria-hidden="true" size={16} />
+              <span className="nav-full">Buscador avanzado</span>
+              <span className="nav-short">Buscar</span>
+            </button>
+            <button
+              type="button"
+              className={`nav-btn ${tab === 'repertoire' ? 'active' : ''}`}
+              aria-current={tab === 'repertoire' ? 'page' : undefined}
+              onClick={() => setTab('repertoire')}
+            >
+              <Bookmark aria-hidden="true" size={16} />
+              <span className="nav-full">Mi repertorio</span>
+              <span className="nav-short">Repertorio</span>
+            </button>
+            <button
+              type="button"
+              className={`nav-btn ${tab === 'episodes' ? 'active' : ''}`}
+              aria-current={tab === 'episodes' ? 'page' : undefined}
+              onClick={() => setTab('episodes')}
+            >
+              <Film aria-hidden="true" size={16} /> <span>Episodios</span>
+            </button>
+            <button
+              type="button"
+              className={`nav-btn ${tab === 'stats' ? 'active' : ''}`}
+              aria-current={tab === 'stats' ? 'page' : undefined}
+              onClick={() => setTab('stats')}
+            >
+              <BarChart3 aria-hidden="true" size={16} />
+              <span className="nav-full">Estadísticas y cobertura</span>
+              <span className="nav-short">Estadísticas</span>
+            </button>
+          </nav>
+        </header>
+
+        <main className="main-content">
+          <PwaStatus />
+          {catalogError && <div className="error-box" role="alert">{catalogError}</div>}
+          {tab === 'explorer' && epdError && <div className="error-box" role="alert">{epdError}</div>}
+          {!catalogError && !catalog && (
+            <div className="loading-box" role="status">Cargando catálogo de Slowkaru…</div>
           )}
-        </div>
+          {tab === 'explorer' && catalog && !epdIndex && !epdError && (
+            <div className="loading-box" role="status">Cargando índice de posiciones…</div>
+          )}
 
-        <nav className="main-nav" aria-label="Navegación principal">
-          <button
-            type="button"
-            className={`nav-btn ${tab === 'explorer' ? 'active' : ''}`}
-            onClick={() => setTab('explorer')}
-          >
-            <Compass size={16} /> Explorador de tablero
-          </button>
-          <button
-            type="button"
-            className={`nav-btn ${tab === 'search' ? 'active' : ''}`}
-            onClick={() => setTab('search')}
-          >
-            <Search size={16} /> Buscador avanzado
-          </button>
-          <button
-            type="button"
-            className={`nav-btn ${tab === 'repertoire' ? 'active' : ''}`}
-            onClick={() => setTab('repertoire')}
-          >
-            <Bookmark size={16} /> Mi repertorio
-          </button>
-          <button
-            type="button"
-            className={`nav-btn ${tab === 'episodes' ? 'active' : ''}`}
-            onClick={() => setTab('episodes')}
-          >
-            <Film size={16} /> Episodios
-          </button>
-          <button
-            type="button"
-            className={`nav-btn ${tab === 'stats' ? 'active' : ''}`}
-            onClick={() => setTab('stats')}
-          >
-            <BarChart3 size={16} /> Estadísticas y cobertura
-          </button>
-        </nav>
-      </header>
+          {catalog && (
+            <Suspense fallback={<div className="loading-box" role="status">Cargando esta sección…</div>}>
+              {tab === 'explorer' && epdIndex && (
+                <OpeningExplorerTab
+                  appearancesById={appearancesById}
+                  epdIndex={epdIndex}
+                  onOpenBoard={setModalItem}
+                />
+              )}
+              {tab === 'search' && (
+                <SearchTab
+                  appearances={catalog.appearances}
+                  episodes={catalog.episodes}
+                  familiesCatalog={catalog.stats.families_catalog}
+                  coverage={catalog.coverage}
+                  onOpenBoard={setModalItem}
+                />
+              )}
+              {tab === 'repertoire' && (
+                <RepertoireTab
+                  appearances={catalog.appearances}
+                  familiesCatalog={catalog.stats.families_catalog}
+                  onOpenBoard={setModalItem}
+                />
+              )}
+              {tab === 'episodes' && (
+                <EpisodesTab
+                  episodes={catalog.episodes}
+                  appearances={catalog.appearances}
+                  onOpenBoard={setModalItem}
+                />
+              )}
+              {tab === 'stats' && (
+                <StatsTab
+                  stats={catalog.stats}
+                  coverage={catalog.coverage}
+                  generatedAt={catalog.generated_at}
+                />
+              )}
+            </Suspense>
+          )}
+        </main>
 
-      <main className="main-content">
-        {error && <div className="error-box">{error}</div>}
-        {!error && (!catalog || !epdIndex) && (
-          <div className="loading-box">Cargando catálogo de Slowkaru e índice de posiciones EPD...</div>
+        <footer className="site-footer">
+          <div>
+            Fuentes: Playlist oficial de <strong>@GMHikaru</strong> (YouTube), API pública de <strong>Chess.com</strong> (<code>ch355isgrt</code>) y taxonomía <strong>lichess-org/chess-openings</strong> (CC0).
+          </div>
+          <div>
+            Proyecto educativo personal — los estados de verificación reflejan fielmente el grado real de auditoría en SQLite.
+          </div>
+        </footer>
+
+        {modalItem && (
+          <Suspense fallback={<div className="loading-box" role="status">Cargando partida…</div>}>
+            <PgnModal item={modalItem} onClose={() => setModalItem(null)} />
+          </Suspense>
         )}
-
-        {catalog && epdIndex && (
-          <>
-            {tab === 'explorer' && (
-              <OpeningExplorerTab
-                appearancesById={appearancesById}
-                epdIndex={epdIndex}
-                onOpenBoard={setModalItem}
-              />
-            )}
-            {tab === 'search' && (
-              <SearchTab
-                appearances={catalog.appearances}
-                episodes={catalog.episodes}
-                familiesCatalog={catalog.stats.families_catalog}
-                onOpenBoard={setModalItem}
-              />
-            )}
-            {tab === 'repertoire' && (
-              <RepertoireTab
-                appearances={catalog.appearances}
-                familiesCatalog={catalog.stats.families_catalog}
-                onOpenBoard={setModalItem}
-              />
-            )}
-            {tab === 'episodes' && (
-              <EpisodesTab
-                episodes={catalog.episodes}
-                appearances={catalog.appearances}
-                onOpenBoard={setModalItem}
-              />
-            )}
-            {tab === 'stats' && (
-              <StatsTab
-                stats={catalog.stats}
-                coverage={catalog.coverage}
-                generatedAt={catalog.generated_at}
-              />
-            )}
-          </>
-        )}
-      </main>
-
-      <footer className="site-footer">
-        <div>
-          Fuentes: Playlist oficial de <strong>@GMHikaru</strong> (YouTube), API pública de <strong>Chess.com</strong> (<code>ch355isgrt</code>) y taxonomía <strong>lichess-org/chess-openings</strong> (CC0).
-        </div>
-        <div>
-          Proyecto educativo personal — los estados de verificación reflejan fielmente el grado real de auditoría en SQLite.
-        </div>
-      </footer>
-
-      <PgnModal item={modalItem} onClose={() => setModalItem(null)} />
-    </div>
+      </div>
+    </OnlineContext.Provider>
   );
 }
-
-export default App;
