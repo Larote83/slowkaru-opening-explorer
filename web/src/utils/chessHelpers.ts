@@ -164,3 +164,25 @@ export function exportAppearancesPgn(items: Appearance[], filename = 'slowkaru_f
   const body = valid.map(buildSinglePgn).join('\n\n') + '\n';
   triggerDownload(filename, body, 'application/x-chess-pgn;charset=utf-8;');
 }
+
+/** Update the classification of an existing collection while preserving its historical PGN metadata. */
+export function alignCollectionEco(pgn: string, items: Appearance[]): string {
+  const openings = new Map(items.map((item) => [`${item.video_id}/${item.appearance_order}`, item.eco]));
+  return pgn.replace(/^\[Event [^\r\n]+\]\r?\n(?:\[[^\r\n]*\]\r?\n)*/gm, (headers) => {
+    const video = headers.match(/^\[SlowkaruVideoId "([^"]+)"\]/m)?.[1];
+    const order = headers.match(/^\[SlowkaruAppearanceOrder "(\d+)"\]/m)?.[1];
+    const eco = openings.get(`${video}/${order}`);
+    const original = headers.match(/^\[ECO "([^"]+)"\](\r?\n)/m);
+    if (!eco || original?.[1] === eco) return headers;
+    if (!original) return headers + `[ECO "${eco}"]${headers.includes('\r\n') ? '\r\n' : '\n'}`;
+    const [, sourceEco, newline] = original;
+    return headers.replace(original[0], `[ECO "${eco}"]${newline}[ECOChessCom "${sourceEco}"]${newline}`);
+  });
+}
+
+export async function exportCollectionPgn(items: Appearance[]): Promise<void> {
+  const response = await fetch('./data/slowkaru_all.pgn');
+  if (!response.ok) throw new Error('No se pudo descargar la colección PGN.');
+  const pgn = alignCollectionEco(await response.text(), items);
+  triggerDownload('slowkaru_all.pgn', pgn, 'application/x-chess-pgn;charset=utf-8;');
+}

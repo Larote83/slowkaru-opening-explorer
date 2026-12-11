@@ -68,6 +68,12 @@ def build_pgn_with_slowkaru_headers(app: dict, pgn_raw: str) -> str:
     game = chess.pgn.read_game(io.StringIO(pgn_raw))
     if game is None:
         return ""
+    eco = app.get("eco")
+    original_eco = game.headers.get("ECO")
+    if eco and eco != original_eco:
+        if original_eco:
+            game.headers["ECOChessCom"] = original_eco
+        game.headers["ECO"] = eco
     game.headers["SlowkaruEpisode"] = str(app.get("episode_label") or f"#{app.get('episode_number') or '?'}")
     game.headers["SlowkaruVideoId"] = str(app["video_id"])
     game.headers["SlowkaruAppearanceOrder"] = str(app["appearance_order"])

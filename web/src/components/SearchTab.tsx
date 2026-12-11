@@ -5,6 +5,7 @@ import {
   exportAppearancesCsv,
   exportAppearancesJson,
   exportAppearancesPgn,
+  exportCollectionPgn,
 } from '../utils/chessHelpers';
 import { GameCard } from './GameCard';
 
@@ -48,11 +49,25 @@ export function SearchTab({
   const [timeControl, setTimeControl] = useState('');
   const [matchStatus, setMatchStatus] = useState('');
   const [includeSpecial, setIncludeSpecial] = useState(false);
+  const [exportingPgn, setExportingPgn] = useState(false);
+  const [pgnError, setPgnError] = useState(false);
 
   const timeControls = useMemo(
     () => Array.from(new Set(appearances.map((a) => a.time_control).filter(Boolean) as string[])).sort(),
     [appearances]
   );
+
+  async function downloadCollection() {
+    setPgnError(false);
+    setExportingPgn(true);
+    try {
+      await exportCollectionPgn(appearances);
+    } catch {
+      setPgnError(true);
+    } finally {
+      setExportingPgn(false);
+    }
+  }
 
   function addFamily(famEn: string) {
     if (!famEn || selectedFamilies.includes(famEn)) return;
@@ -362,12 +377,16 @@ export function SearchTab({
           <span className="meta-k">Colección completa:</span>
           <a className="btn btn-ghost btn-xs" href="./data/slowkaru_all.csv" download>CSV</a>
           <a className="btn btn-ghost btn-xs" href="./data/slowkaru_all.json" download>JSON</a>
-          <a className="btn btn-ghost btn-xs" href="./data/slowkaru_all.pgn" download>PGN</a>
+          <button type="button" className="btn btn-ghost btn-xs" aria-label="Descargar colección PGN" disabled={exportingPgn} onClick={downloadCollection}>
+            {exportingPgn ? 'Preparando PGN…' : 'PGN'}
+          </button>
           <a className="btn btn-ghost btn-xs" href="./data/slowkaru.db" download>
             <Database size={13} /> SQLite
           </a>
         </div>
       </div>
+
+      {pgnError && <p className="error-inline" role="alert">No se pudo descargar la colección PGN. Vuelve a intentarlo.</p>}
 
       {filtered.length === 0 ? (
         <div className="empty-box">
