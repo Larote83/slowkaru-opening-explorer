@@ -1,15 +1,24 @@
+import type { Message } from '../i18n/messages';
+import { useLanguage } from '../i18n/LanguageProvider';
 import { useMemo, useState } from 'react';
-import { Chess } from 'chess.js';
+import { Chess, DEFAULT_POSITION } from 'chess.js';
 import type { Key } from '@lichess-org/chessground/types';
 import { ChevronLeft, ChevronRight, Copy, RotateCcw, RotateCw } from 'lucide-react';
 import type { Appearance, EpdIndex } from '../types';
 import { canonicalEpd, filteredContinuations } from '../utils/chessHelpers';
 import { ChessgroundBoard } from './ChessgroundBoard';
 import { GameResults } from './GameResults';
+import { RivalEloFilter, type RivalEloFilterProps } from './RivalEloFilter';
+import { matchesElo } from '../utils/elo';
+import type { SharedPosition } from '../utils/positionLink';
+import { CopyPositionLink } from './CopyPositionLink';
+import { TrainingTab } from './TrainingTab';
 
 interface OpeningExplorerTabProps {
+  linkedPosition?: SharedPosition | 'invalid';
   appearancesById: Map<number, Appearance>;
   epdIndex: EpdIndex;
+  rivalElo: RivalEloFilterProps;
   onOpenBoard: (item: Appearance) => void;
 }
 
@@ -21,24 +30,28 @@ const QUICK_LINES = [
   { label: 'Escocesa (1.e4 e5 2.Nf3 Nc6 3.d4)', moves: ['e4', 'e5', 'Nf3', 'Nc6', 'd4'] },
   { label: 'Sistema Londres (1.d4 d5 2.Bf4)', moves: ['d4', 'd5', 'Bf4'] },
   { label: 'India de Rey (1.d4 Nf6 2.c4 g6)', moves: ['d4', 'Nf6', 'c4', 'g6'] },
-];
+] as const;
 
 export function OpeningExplorerTab({
+  linkedPosition,
   appearancesById,
   epdIndex,
+  rivalElo,
   onOpenBoard,
 }: OpeningExplorerTabProps) {
-  const [baseFen, setBaseFen] = useState<string>(new Chess().fen());
+  const { t } = useLanguage();
+  const initialPosition = linkedPosition === 'invalid' ? undefined : linkedPosition;
+  const [baseFen, setBaseFen] = useState(initialPosition?.fen ?? DEFAULT_POSITION);
   const [historySan, setHistorySan] = useState<string[]>([]);
   const [cursor, setCursor] = useState<number>(0);
-  const [orientation, setOrientation] = useState<'white' | 'black'>('white');
+  const [orientation, setOrientation] = useState<SharedPosition['orientation']>(initialPosition?.orientation ?? 'white');
   const [colorFilter, setColorFilter] = useState<string>('');
-  const [maxOppElo, setMaxOppElo] = useState<string>('');
   const [seqInput, setSeqInput] = useState<string>('');
   const [fenInput, setFenInput] = useState<string>('');
-  const [inputErr, setInputErr] = useState<string>('');
-  const [copyStatus, setCopyStatus] = useState<{ epd: string; message: string } | null>(null);
+  const [inputErr, setInputErr] = useState<{ message: Message; move?: string } | null>(null);
+  const [copyStatus, setCopyStatus] = useState<{ epd: string; message: Message } | null>(null);
   const [keyboardMove, setKeyboardMove] = useState('');
+  const [training, setTraining] = useState(false);
 
   const { chess, lastMove } = useMemo(() => {
     const c = new Chess(baseFen);
@@ -61,27 +74,26 @@ export function OpeningExplorerTab({
 
   const matchingAppearances = useMemo(() => {
     if (!entry) return [];
-    const maxEloNum = maxOppElo ? parseInt(maxOppElo, 10) : null;
     return entry.a
       .map((id) => appearancesById.get(id))
       .filter((a): a is Appearance => {
         if (!a) return false;
         if (colorFilter && a.hikaru_color !== colorFilter) return false;
-        if (maxEloNum !== null && (a.opponent_elo === null || a.opponent_elo > maxEloNum)) return false;
-        return true;
+        return matchesElo(a.opponent_elo, rivalElo.range);
       });
-  }, [entry, appearancesById, colorFilter, maxOppElo]);
+  }, [entry, appearancesById, colorFilter, rivalElo.range]);
 
+  const hasEloFilter = rivalElo.range.min !== null || rivalElo.range.max !== null;
   const continuations = useMemo(() => {
     if (!entry) return [];
-    const moves = colorFilter || maxOppElo
+    const moves = colorFilter || hasEloFilter
       ? filteredContinuations(currentEpd, entry, matchingAppearances)
       : Object.entries(entry.m).map(([san, { n }]) => ({ san, n }));
     return moves.sort((a, b) => b.n - a.n);
-  }, [entry, currentEpd, colorFilter, maxOppElo, matchingAppearances]);
+  }, [entry, currentEpd, colorFilter, hasEloFilter, matchingAppearances]);
 
   function pushSan(san: string) {
-    setInputErr('');
+    setInputErr(null);
     const test = new Chess(chess.fen());
     try {
       const mv = test.move(san);
@@ -90,12 +102,12 @@ export function OpeningExplorerTab({
       setHistorySan(nextHist);
       setCursor(nextHist.length);
     } catch {
-      setInputErr(`Jugada ilegal: ${san}`);
+      setInputErr({ message: 'Jugada ilegal: {move}', move: san });
     }
   }
 
   function handleBoardMove(from: string, to: string) {
-    setInputErr('');
+    setInputErr(null);
     const test = new Chess(chess.fen());
     try {
       const mv = test.move({ from, to, promotion: 'q' });
@@ -109,7 +121,7 @@ export function OpeningExplorerTab({
   }
 
   function loadSequence(raw: string) {
-    setInputErr('');
+    setInputErr(null);
     const tokens = raw
       .replace(/\{[^}]*\}/g, ' ')
       .replace(/\d+\.(\.\.)?/g, ' ')
@@ -124,7 +136,7 @@ export function OpeningExplorerTab({
         if (!res) throw new Error(tok);
         played.push(res.san);
       } catch {
-        setInputErr(`No se pudo aplicar "${tok}" en la secuencia.`);
+        setInputErr({ message: 'No se pudo aplicar «{move}» en la secuencia.', move: tok });
         return;
       }
     }
@@ -134,7 +146,7 @@ export function OpeningExplorerTab({
   }
 
   function loadFen(raw: string) {
-    setInputErr('');
+    setInputErr(null);
     const trimmed = raw.trim();
     if (!trimmed) return;
     const parts = trimmed.split(/\s+/);
@@ -145,7 +157,7 @@ export function OpeningExplorerTab({
       setHistorySan([]);
       setCursor(0);
     } catch {
-      setInputErr('FEN o EPD inválido. Ejemplo: rnbqkbnr/pp1ppppp/2p5/8/4P3/8/PPPP1PPP/RNBQKBNR w KQkq -');
+      setInputErr({ message: 'FEN o EPD inválido. Ejemplo: rnbqkbnr/pp1ppppp/2p5/8/4P3/8/PPPP1PPP/RNBQKBNR w KQkq -' });
     }
   }
 
@@ -153,7 +165,7 @@ export function OpeningExplorerTab({
     setBaseFen(new Chess().fen());
     setHistorySan([]);
     setCursor(0);
-    setInputErr('');
+    setInputErr(null);
   }
 
   async function copyEpd() {
@@ -165,14 +177,24 @@ export function OpeningExplorerTab({
     }
   }
 
+  if (training) {
+    return <TrainingTab appearancesById={appearancesById} rivalElo={rivalElo} onExit={() => setTraining(false)} />;
+  }
+
   return (
     <section className="explorer-layout">
       <div className="explorer-left">
         <div className="panel">
           <div className="panel-title-row">
-            <h2>Tablero interactivo (con transposiciones)</h2>
-            <span className="badge badge-info">EPD 4 campos</span>
+            <h2>{t('Tablero interactivo (con transposiciones)')}</h2>
+            <button type="button" className="btn btn-secondary training-button" onClick={() => setTraining(true)}>
+              {t('¿Qué jugó Hikaru?')}
+            </button>
           </div>
+
+          {linkedPosition === 'invalid' && (
+            <p className="error-inline" role="alert">{t('El enlace contiene una posición inválida. Puedes jugar desde la posición inicial.')}</p>
+          )}
 
           <ChessgroundBoard
             fen={chess.fen()}
@@ -183,14 +205,14 @@ export function OpeningExplorerTab({
           />
 
           <div className="board-controls">
-            <button type="button" className="btn btn-ghost" onClick={resetBoard} title="Reiniciar">
-              <RotateCcw size={15} /> Reiniciar
+            <button type="button" className="btn btn-ghost" onClick={resetBoard} title={t('Reiniciar')}>
+              <RotateCcw size={15} />{' ' + t('Reiniciar')}
             </button>
             <button
               type="button"
               className="btn btn-ghost"
               onClick={() => setCursor((c) => Math.max(0, c - 1))}
-              aria-label="Jugada anterior"
+              aria-label={t('Jugada anterior')}
               disabled={cursor === 0}
             >
               <ChevronLeft size={16} />
@@ -199,7 +221,7 @@ export function OpeningExplorerTab({
               type="button"
               className="btn btn-ghost"
               onClick={() => setCursor((c) => Math.min(historySan.length, c + 1))}
-              aria-label="Jugada siguiente"
+              aria-label={t('Jugada siguiente')}
               disabled={cursor >= historySan.length}
             >
               <ChevronRight size={16} />
@@ -209,12 +231,16 @@ export function OpeningExplorerTab({
               className="btn btn-ghost"
               onClick={() => setOrientation((o) => (o === 'white' ? 'black' : 'white'))}
             >
-              <RotateCw size={15} /> Girar
+              <RotateCw size={15} />{' ' + t('Girar')}
             </button>
           </div>
 
+          <CopyPositionLink fen={chess.fen()} orientation={orientation} />
+
+          <RivalEloFilter {...rivalElo} />
+
           <details className="keyboard-moves">
-            <summary>Jugar con teclado</summary>
+            <summary>{t('Jugar con teclado')}</summary>
             <form className="input-row" onSubmit={(event) => {
               event.preventDefault();
               if (selectedMove) {
@@ -222,15 +248,15 @@ export function OpeningExplorerTab({
                 setKeyboardMove('');
               }
             }}>
-              <select aria-label="Jugada legal" value={selectedMove} onChange={(event) => setKeyboardMove(event.target.value)}>
-                <option value="">{legalMoves.length ? 'Elige una jugada' : 'Sin jugadas legales'}</option>
+              <select aria-label={t('Jugada legal')} value={selectedMove} onChange={(event) => setKeyboardMove(event.target.value)}>
+                <option value="">{legalMoves.length ? t('Elige una jugada') : t('Sin jugadas legales')}</option>
                 {legalMoves.map((san) => <option key={san}>{san}</option>)}
               </select>
-              <button type="submit" className="btn btn-secondary" disabled={!selectedMove}>Jugar</button>
+              <button type="submit" className="btn btn-secondary" disabled={!selectedMove}>{t('Jugar')}</button>
             </form>
             <p className="muted-sm" role="status">
-              {lastMove && `Última jugada: ${historySan[cursor - 1]}. `}
-              Turno de {chess.turn() === 'w' ? 'blancas' : 'negras'}.
+              {lastMove && t('Última jugada: {move}.', { move: historySan[cursor - 1] }) + ' '}
+              {t('Turno de {color}.', { color: t(chess.turn() === 'w' ? 'Blancas' : 'Negras') })}
             </p>
           </details>
 
@@ -242,7 +268,7 @@ export function OpeningExplorerTab({
                 className="chip-btn"
                 onClick={() => loadSequence(ql.moves.join(' '))}
               >
-                {ql.label}
+                {t(ql.label)}
               </button>
             ))}
           </div>
@@ -250,42 +276,42 @@ export function OpeningExplorerTab({
           <div className="explorer-inputs">
             <div className="input-row">
               <input
-                aria-label="Secuencia de jugadas"
+                aria-label={t('Secuencia de jugadas')}
                 value={seqInput}
                 onChange={(e) => setSeqInput(e.target.value)}
-                placeholder="Secuencia SAN (ej. 1.e4 c6 2.d4 d5)"
+                placeholder={t('Secuencia SAN (ej. 1.e4 c6 2.d4 d5)')}
                 onKeyDown={(e) => e.key === 'Enter' && loadSequence(seqInput)}
               />
               <button type="button" className="btn btn-secondary" onClick={() => loadSequence(seqInput)}>
-                Cargar jugadas
+                {t('Cargar jugadas')}
               </button>
             </div>
             <div className="input-row">
               <input
-                aria-label="Posición FEN o EPD"
+                aria-label={t('Posición FEN o EPD')}
                 value={fenInput}
                 onChange={(e) => setFenInput(e.target.value)}
-                placeholder="Importar FEN o EPD de 4 campos"
+                placeholder={t('Importar FEN o EPD de 4 campos')}
                 onKeyDown={(e) => e.key === 'Enter' && loadFen(fenInput)}
               />
               <button type="button" className="btn btn-secondary" onClick={() => loadFen(fenInput)}>
-                Importar FEN
+                {t('Importar FEN')}
               </button>
             </div>
-            {inputErr && <div className="error-inline" role="alert">{inputErr}</div>}
+            {inputErr && <div className="error-inline" role="alert">{t(inputErr.message, inputErr.move === undefined ? undefined : { move: inputErr.move })}</div>}
           </div>
 
           <div className="epd-bar">
             <code className="epd-code">{currentEpd}</code>
             <button type="button" className="btn btn-ghost btn-xs" onClick={copyEpd}>
-              <Copy size={13} /> Copiar EPD
+              <Copy size={13} />{' ' + t('Copiar EPD')}
             </button>
           </div>
-          {copyStatus?.epd === currentEpd && <p className="muted-sm" role="status">{copyStatus.message}</p>}
+          {copyStatus?.epd === currentEpd && <p className="muted-sm" role="status">{t(copyStatus.message)}</p>}
         </div>
 
         <div className="panel">
-          <h3>Continuaciones jugadas en Slowkaru ({continuations.length})</h3>
+          <h3>{t('Continuaciones jugadas en Slowkaru (')}{continuations.length})</h3>
           {historySan.length > 0 && (
             <div className="current-line-box">
               {historySan.slice(0, cursor).map((s, i) => (
@@ -302,7 +328,7 @@ export function OpeningExplorerTab({
             </div>
           )}
           {continuations.length === 0 ? (
-            <p className="muted-sm">No hay continuaciones registradas desde esta posición.</p>
+            <p className="muted-sm">{t('No hay continuaciones registradas desde esta posición.')}</p>
           ) : (
             <div className="cont-list">
               {continuations.map(({ san, n }) => {
@@ -318,7 +344,7 @@ export function OpeningExplorerTab({
                     <div className="cont-bar-track">
                       <div className="cont-bar-fill" style={{ width: `${pct}%` }} />
                     </div>
-                    <span className="cont-count">{n} {n === 1 ? 'partida' : 'partidas'}</span>
+                    <span className="cont-count">{n} {n === 1 ? t('partida') : t('partidas')}</span>
                   </button>
                 );
               })}
@@ -330,27 +356,19 @@ export function OpeningExplorerTab({
       <div className="explorer-right">
         <div className="panel">
           <div className="panel-title-row">
-            <h2>Partidas que alcanzan esta posición ({matchingAppearances.length})</h2>
+            <h2>{t('Partidas que alcanzan esta posición (')}{matchingAppearances.length})</h2>
             <div className="inline-filters">
-              <select aria-label="Color de Hikaru" value={colorFilter} onChange={(e) => setColorFilter(e.target.value)}>
-                <option value="">Cualquier color</option>
-                <option value="white">Hikaru con blancas</option>
-                <option value="black">Hikaru con negras</option>
-              </select>
-              <select aria-label="ELO máximo del rival" value={maxOppElo} onChange={(e) => setMaxOppElo(e.target.value)}>
-                <option value="">Cualquier ELO rival</option>
-                <option value="800">Rival ≤ 800</option>
-                <option value="1000">Rival ≤ 1000</option>
-                <option value="1400">Rival ≤ 1400</option>
-                <option value="1800">Rival ≤ 1800</option>
+              <select aria-label={t('Color de Hikaru')} value={colorFilter} onChange={(e) => setColorFilter(e.target.value)}>
+                <option value="">{t('Cualquier color')}</option>
+                <option value="white">{t('Hikaru con blancas')}</option>
+                <option value="black">{t('Hikaru con negras')}</option>
               </select>
             </div>
           </div>
 
           {matchingAppearances.length === 0 ? (
             <div className="empty-box">
-              Ninguna partida jugada de Slowkaru alcanza exactamente esta posición con los filtros actuales.
-              Prueba a retroceder una jugada o quitar el filtro de color/ELO.
+              {t('Ninguna partida jugada de Slowkaru alcanza exactamente esta posición con los filtros actuales. Prueba a retroceder una jugada o quitar el filtro de color/ELO.')}
             </div>
           ) : (
             <GameResults items={matchingAppearances} onOpenBoard={onOpenBoard} layout="cards-stack" />

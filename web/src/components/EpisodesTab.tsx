@@ -1,3 +1,5 @@
+import { catalogNote, episodeStatusLabel } from '../i18n/catalogText';
+import { useLanguage } from '../i18n/LanguageProvider';
 import { useMemo, useState } from 'react';
 import { ChevronDown, ChevronRight, ExternalLink, Play } from 'lucide-react';
 import type { Appearance, Episode } from '../types';
@@ -12,6 +14,7 @@ interface EpisodesTabProps {
 }
 
 export function EpisodesTab({ episodes, appearances, onOpenBoard }: EpisodesTabProps) {
+  const { t, language } = useLanguage();
   const [search, setSearch] = useState('');
   const [expanded, setExpanded] = useState<Record<string, boolean>>(() => {
     const init: Record<string, boolean> = {};
@@ -56,13 +59,13 @@ export function EpisodesTab({ episodes, appearances, onOpenBoard }: EpisodesTabP
     <section className="episodes-section">
       <div className="panel">
         <div className="panel-title-row">
-          <h2>Explorador de episodios ({filteredEpisodes.length} / {episodes.length})</h2>
+          <h2>{t('Explorador de episodios (')}{filteredEpisodes.length} / {episodes.length})</h2>
           <input
             className="ep-search-input"
-            aria-label="Filtrar episodios"
+            aria-label={t('Filtrar episodios')}
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Filtrar por número, título, apertura o fecha..."
+            placeholder={t('Filtrar por número, título, apertura o fecha...')}
           />
         </div>
 
@@ -90,10 +93,10 @@ export function EpisodesTab({ episodes, appearances, onOpenBoard }: EpisodesTabP
                     <span className="badge badge-muted">{ep.published_at || '—'}</span>
                     <span className="badge badge-muted">{formatDuration(ep.duration_sec)}</span>
                     <span className="badge badge-info">
-                      {matchedCnt}/{playedCnt} emparejadas
+                      {matchedCnt}/{playedCnt}{' ' + t('emparejadas')}
                     </span>
                     {ep.in_official_playlist === 0 && (
-                      <span className="badge badge-warn">Fuera de playlist oficial</span>
+                      <span className="badge badge-warn">{t('Fuera de playlist oficial')}</span>
                     )}
                   </span>
                 </button>
@@ -105,22 +108,22 @@ export function EpisodesTab({ episodes, appearances, onOpenBoard }: EpisodesTabP
                         href={ep.url}
                         className="btn btn-ghost btn-xs"
                       >
-                        <Play size={13} /> Abrir vídeo completo en YouTube <ExternalLink size={12} />
+                        <Play size={13} />{' ' + t('Abrir vídeo completo en YouTube') + ' '}<ExternalLink size={12} />
                       </VideoLink>
                       <span className="muted-sm">
-                        Estado procesamiento: <b>{ep.processing_status}</b> · Verificación: <b>{ep.verification_status}</b>
+                        {t('Estado procesamiento:') + ' '}<b>{episodeStatusLabel(ep.processing_status, t)}</b>{' ' + t('· Verificación:') + ' '}<b>{episodeStatusLabel(ep.verification_status, t)}</b>
                       </span>
-                      {ep.notes && <span className="muted-sm">Nota: {ep.notes}</span>}
+                      {ep.notes && <span className="muted-sm">{t('Nota:') + ' '}{catalogNote(ep.notes, language, t)}</span>}
                     </div>
 
                     {epApps.length === 0 ? (
-                      <div className="muted-sm">Sin apariciones registradas.</div>
+                      <div className="muted-sm">{t('Sin apariciones registradas.')}</div>
                     ) : (
                       <div className="cards-grid">
                         {epApps.map((a) => (
                           <div key={a.appearance_id} className="ep-game-wrapper">
                             <div className="ep-order-label">
-                              Aparición #{a.appearance_order} · Inicio {formatTime(a.game_start_sec)}
+                              {t('Aparición #')}{a.appearance_order}{' ' + t('· Inicio') + ' '}{formatTime(a.game_start_sec)}
                             </div>
                             <GameCard item={a} onOpenBoard={onOpenBoard} />
                           </div>

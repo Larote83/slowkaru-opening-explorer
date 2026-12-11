@@ -1,3 +1,4 @@
+import { useLanguage } from '../i18n/LanguageProvider';
 import { AlertTriangle, BarChart3, ShieldCheck } from 'lucide-react';
 import type { CatalogStats, CoverageSummary, MatchStatus, TimestampStatus } from '../types';
 import { MATCH_STATUS_META, TS_STATUS_META } from '../utils/chessHelpers';
@@ -38,75 +39,76 @@ function BarList({
 }
 
 export function StatsTab({ stats, coverage, generatedAt }: StatsTabProps) {
+  const { t, language, localized } = useLanguage();
+  const familyEnglish = new Map(stats.families_catalog.map((family) => [family.family_es, family.family_en]));
   return (
     <section className="stats-section">
       <div className="panel disclaimer-box">
         <AlertTriangle size={18} />
         <div>
-          <strong>Nota metodológica sobre el porcentaje de victorias:</strong> Hikaru Nakamura es un Gran
-          Maestro de élite mundial enfrentándose a rivales de entre 500 y 2300 ELO. Su tasa de victorias no
-          debe interpretarse como una medida de eficacia objetiva de una apertura para jugadores aficionados;
-          el valor de este índice es estudiar las ideas, planes y castigos típicos por nivel.
+          <strong>{t('Nota metodológica sobre el porcentaje de victorias:')}</strong>{' ' + t('Hikaru Nakamura es un Gran Maestro de élite mundial enfrentándose a rivales de entre 500 y 2300 ELO. Su tasa de victorias no debe interpretarse como una medida de eficacia objetiva de una apertura para jugadores aficionados; el valor de este índice es estudiar las ideas, planes y castigos típicos por nivel.')}
         </div>
       </div>
 
       <div className="panel coverage-panel">
         <div className="panel-title-row">
-          <h2><ShieldCheck size={18} /> Cobertura y estado real de verificación</h2>
-          <span className="muted-sm">Exportado: {generatedAt.slice(0, 19).replace('T', ' ')} UTC</span>
+          <h2><ShieldCheck size={18} />{' ' + t('Cobertura y estado real de verificación')}</h2>
+          <span className="muted-sm">{t('Exportado:') + ' '}{generatedAt.slice(0, 19).replace('T', ' ')} UTC</span>
         </div>
 
         <div className="kpi-grid">
           <div className="kpi-card">
             <div className="kpi-val">{coverage.episodes_audited} / {coverage.episodes_total}</div>
-            <div className="kpi-label">Episodios inventariados y auditados</div>
+            <div className="kpi-label">{t('Episodios inventariados y auditados')}</div>
           </div>
           <div className="kpi-card">
             <div className="kpi-val">{coverage.appearances_played_matched} / {coverage.appearances_played}</div>
-            <div className="kpi-label">Partidas jugadas emparejadas con Chess.com</div>
+            <div className="kpi-label">{t('Partidas jugadas emparejadas con Chess.com')}</div>
           </div>
           <div className="kpi-card">
             <div className="kpi-val">{coverage.appearances_by_match_status.verified ?? 0}</div>
-            <div className="kpi-label">Partidas confirmadas manualmente</div>
+            <div className="kpi-label">{t('Partidas confirmadas manualmente')}</div>
           </div>
           <div className="kpi-card">
-            <div className="kpi-val">{coverage.epd_positions_indexed.toLocaleString('es-ES')}</div>
-            <div className="kpi-label">Posiciones EPD indexadas</div>
+            <div className="kpi-val">{coverage.epd_positions_indexed.toLocaleString(language)}</div>
+            <div className="kpi-label">{t('Posiciones EPD indexadas')}</div>
           </div>
           <div className="kpi-card">
             <div className="kpi-val">{coverage.games_unused_excluded_from_catalog}</div>
-            <div className="kpi-label">Partidas de ch355isgrt fuera de vídeo (excluidas)</div>
+            <div className="kpi-label">{t('Partidas de ch355isgrt fuera de vídeo (excluidas)')}</div>
           </div>
           <div className="kpi-card">
             <div className="kpi-val">{coverage.open_issues_count}</div>
-            <div className="kpi-label">Incidencias abiertas en auditoría</div>
+            <div className="kpi-label">{t('Incidencias abiertas en auditoría')}</div>
           </div>
         </div>
 
         <div className="status-breakdown-grid">
           <div>
-            <h3>Identidad de la partida</h3>
+            <h3>{t('Identidad de la partida')}</h3>
             <ul className="clean-list">
-              {Object.entries(coverage.appearances_by_match_status).map(([k, v]) => (
-                <li key={k}>{MATCH_STATUS_META[k as MatchStatus]?.label ?? k} · <b>{v}</b></li>
-              ))}
+              {Object.entries(coverage.appearances_by_match_status).map(([k, v]) => {
+                const meta = MATCH_STATUS_META[k as MatchStatus];
+                return <li key={k}>{meta ? t(meta.label) : k} · <b>{v}</b></li>;
+              })}
             </ul>
           </div>
           <div>
-            <h3>Minuto del vídeo</h3>
+            <h3>{t('Minuto del vídeo')}</h3>
             <ul className="clean-list">
-              {Object.entries(coverage.appearances_by_timestamp_status).map(([k, v]) => (
-                <li key={k}>{TS_STATUS_META[k as TimestampStatus]?.label ?? k} · <b>{v}</b></li>
-              ))}
+              {Object.entries(coverage.appearances_by_timestamp_status).map(([k, v]) => {
+                const meta = TS_STATUS_META[k as TimestampStatus];
+                return <li key={k}>{meta ? t(meta.label) : k} · <b>{v}</b></li>;
+              })}
             </ul>
           </div>
           <div>
-            <h3>Tipo de aparición</h3>
+            <h3>{t('Tipo de aparición')}</h3>
             <ul className="clean-list">
-              <li>Jugadas por Hikaru: <b>{coverage.appearances_played}</b></li>
-              <li>Ejemplos de terceros: <b>{coverage.appearances_third_party}</b></li>
-              <li>Abortadas: <b>{coverage.appearances_aborted}</b></li>
-              <li>Hipotéticas independientes: <b>{coverage.appearances_hypothetical}</b></li>
+              <li>{t('Jugadas por Hikaru:') + ' '}<b>{coverage.appearances_played}</b></li>
+              <li>{t('Ejemplos de terceros:') + ' '}<b>{coverage.appearances_third_party}</b></li>
+              <li>{t('Abortadas:') + ' '}<b>{coverage.appearances_aborted}</b></li>
+              <li>{t('Hipotéticas independientes:') + ' '}<b>{coverage.appearances_hypothetical}</b></li>
             </ul>
           </div>
         </div>
@@ -114,31 +116,31 @@ export function StatsTab({ stats, coverage, generatedAt }: StatsTabProps) {
 
       <div className="stats-grid-2">
         <BarList
-          title="Aperturas más jugadas por Hikaru con blancas"
+          title={t('Aperturas más jugadas por Hikaru con blancas')}
           items={stats.top_hikaru_white_openings.map((x) => ({
-            label: x.family_es,
-            sub: x.family_en,
+            label: localized(x.family_es, x.family_en),
+            sub: language === 'es' ? x.family_en : undefined,
             count: x.count,
           }))}
         />
         <BarList
-          title="Defensas más jugadas por Hikaru con negras"
+          title={t('Defensas más jugadas por Hikaru con negras')}
           items={stats.top_hikaru_black_defenses.map((x) => ({
-            label: x.family_es,
-            sub: x.family_en,
+            label: localized(x.family_es, x.family_en),
+            sub: language === 'es' ? x.family_en : undefined,
             count: x.count,
           }))}
         />
         <BarList
-          title="Aperturas/defensas contra las que se enfrenta Hikaru"
+          title={t('Aperturas/defensas contra las que se enfrenta Hikaru')}
           items={stats.top_opponent_openings_faced.map((x) => ({
-            label: x.family_es,
-            sub: x.family_en,
+            label: localized(x.family_es, x.family_en),
+            sub: language === 'es' ? x.family_en : undefined,
             count: x.count,
           }))}
         />
         <BarList
-          title="Distribución por rango de ELO del rival"
+          title={t('Distribución por rango de ELO del rival')}
           items={stats.elo_distribution.map((x) => ({
             label: x.bucket,
             count: x.count,
@@ -147,7 +149,7 @@ export function StatsTab({ stats, coverage, generatedAt }: StatsTabProps) {
       </div>
 
       <div className="panel">
-        <h3><BarChart3 size={16} /> Evolución del repertorio a lo largo de la serie</h3>
+        <h3><BarChart3 size={16} />{' ' + t('Evolución del repertorio a lo largo de la serie')}</h3>
         <div className="evolution-grid">
           {stats.evolution_by_band.map((b) => (
             <div key={b.band} className="evolution-card">
@@ -155,7 +157,7 @@ export function StatsTab({ stats, coverage, generatedAt }: StatsTabProps) {
               <ol className="clean-ol">
                 {b.top_families.map((tf) => (
                   <li key={tf.family_es}>
-                    <span>{tf.family_es}</span>
+                    <span>{localized(tf.family_es, familyEnglish.get(tf.family_es))}</span>
                     <b>{tf.count}</b>
                   </li>
                 ))}

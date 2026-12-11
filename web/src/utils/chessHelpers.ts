@@ -1,3 +1,4 @@
+import type { Message } from '../i18n/messages';
 import { Chess } from 'chess.js';
 import type { Appearance, AppearanceType, EpdIndexEntry, MatchStatus, TimestampStatus } from '../types';
 
@@ -10,7 +11,7 @@ export function canonicalEpd(chess: Chess): string {
 }
 
 // Matches the default export depth in pipeline/04_export_and_audit.py.
-const INDEX_MAX_PLY = 40;
+export const INDEX_MAX_PLY = 40;
 
 export function filteredContinuations(epd: string, entry: EpdIndexEntry, appearances: Appearance[]) {
   const validMoves = new Map(Object.entries(entry.m).map(([san, move]) => [move.u, san]));
@@ -51,7 +52,7 @@ export function formatDuration(sec: number | null | undefined): string {
   return `${m}m ${String(s).padStart(2, '0')}s`;
 }
 
-export const MATCH_STATUS_META: Record<MatchStatus, { label: string; tone: string }> = {
+export const MATCH_STATUS_META: Record<MatchStatus, { label: Message; tone: string }> = {
   verified: { label: 'Confirmada manualmente', tone: 'badge-ok' },
   high_confidence_unverified_ts: { label: 'Emparejada con alta confianza', tone: 'badge-info' },
   probable: { label: 'Probable', tone: 'badge-warn' },
@@ -60,14 +61,14 @@ export const MATCH_STATUS_META: Record<MatchStatus, { label: string; tone: strin
   conflict: { label: 'Conflicto entre fuentes', tone: 'badge-err' },
 };
 
-export const TS_STATUS_META: Record<TimestampStatus, { label: string; tone: string }> = {
+export const TS_STATUS_META: Record<TimestampStatus, { label: Message; tone: string }> = {
   verified_exact: { label: 'Confirmado manualmente (±1 s)', tone: 'badge-ok' },
   estimated_cv: { label: 'Estimado por las imágenes', tone: 'badge-info' },
   estimated_asr: { label: 'Estimado por los subtítulos', tone: 'badge-warn' },
   unverified: { label: 'Pendiente de confirmar', tone: 'badge-muted' },
 };
 
-export const APPEARANCE_TYPE_LABEL: Record<AppearanceType, string> = {
+export const APPEARANCE_TYPE_LABEL: Record<AppearanceType, Message> = {
   played: 'Jugada por Hikaru',
   reviewed_own: 'Partida propia revisada',
   third_party_example: 'Ejemplo de tercero',
@@ -80,9 +81,9 @@ export const OPENING_ROLE_LABELS = {
   hikaru_faces: 'Apertura o defensa del rival',
   mutual: 'Estructura compartida',
   neutral: 'Sin rol definido',
-};
+} as const satisfies Record<string, Message>;
 
-export function outcomeLabel(outcome: Appearance['hikaru_outcome']): string {
+export function outcomeLabel(outcome: Appearance['hikaru_outcome']): Message | '—' {
   if (outcome === 'win') return 'Victoria';
   if (outcome === 'loss') return 'Derrota';
   if (outcome === 'draw') return 'Tablas';

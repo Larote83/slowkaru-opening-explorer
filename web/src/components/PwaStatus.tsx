@@ -1,18 +1,22 @@
 /// <reference types="vite/client" />
 
+import type { Message } from '../i18n/messages';
+import { useLanguage } from '../i18n/LanguageProvider';
+
 import { useContext, useEffect, useState } from 'react';
 import { OnlineContext } from '../utils/connection';
 
 const supported = import.meta.env.PROD && 'serviceWorker' in navigator;
 
 export function PwaStatus() {
+  const { t } = useLanguage();
   const online = useContext(OnlineContext);
   const [registration, setRegistration] = useState<ServiceWorkerRegistration | null>(null);
   const [ready, setReady] = useState(() => supported && Boolean(navigator.serviceWorker.controller));
   const [waiting, setWaiting] = useState<ServiceWorker | null>(null);
   const [checking, setChecking] = useState(false);
   const [applying, setApplying] = useState(false);
-  const [notice, setNotice] = useState('');
+  const [notice, setNotice] = useState<Message | ''>('');
 
   useEffect(() => {
     if (!supported) return;
@@ -109,30 +113,30 @@ export function PwaStatus() {
   if (!supported && online) return null;
 
   return (
-    <aside className="pwa-status" aria-label="Acceso sin conexión">
+    <aside className="pwa-status" aria-label={t('Acceso sin conexión')}>
       <div role="status">
         {!online && (
           <p>
-            <strong>Sin conexión.</strong>{' '}
-            {ready && 'Puedes consultar el tablero y el índice. '}
-            Los vídeos de YouTube requieren Internet.
+            <strong>{t('Sin conexión.')}</strong>{' '}
+            {ready && t('Puedes consultar el tablero y el índice.') + ' '}
+            {t('Los vídeos de YouTube requieren Internet.')}
           </p>
         )}
         {online && (
           <p>
             {waiting
-              ? 'Hay una versión nueva lista. Al actualizar, la página se volverá a abrir.'
-              : notice || (ready ? 'Tablero e índice disponibles sin conexión.' : 'Preparando el acceso sin conexión…')}
+              ? t('Hay una versión nueva lista. Al actualizar, la página se volverá a abrir.')
+              : notice ? t(notice) : ready ? t('Tablero e índice disponibles sin conexión.') : t('Preparando el acceso sin conexión…')}
           </p>
         )}
       </div>
       {waiting ? (
         <button type="button" className="btn btn-secondary" disabled={applying} onClick={applyUpdate}>
-          {applying ? 'Actualizando…' : 'Actualizar ahora'}
+          {applying ? t('Actualizando…') : t('Actualizar ahora')}
         </button>
       ) : registration && online && (
         <button type="button" className="btn btn-ghost btn-xs" disabled={checking} onClick={checkForUpdate}>
-          {checking ? 'Buscando…' : 'Buscar actualizaciones'}
+          {checking ? t('Buscando…') : t('Buscar actualizaciones')}
         </button>
       )}
     </aside>
