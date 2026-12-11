@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import sqlite3
+from contextlib import closing
 from pathlib import Path
 
 import chess
@@ -287,10 +288,11 @@ def test_pilot_8_episodes_db_invariants_and_lichess_corroboration():
         conn.close()
 
 
-def test_phase3_full_series_audit_and_opening_completeness():
-    """Verify Phase 3 full-series audit invariants on data/slowkaru.db."""
-    db = Path("data/slowkaru.db")
-    if not db.exists():
+@pytest.mark.parametrize("new_episode", [False, True])
+def test_phase3_full_series_audit_and_opening_completeness(tmp_path, new_episode):
+    """Audit a disposable snapshot, including a newly matched episode."""
+    source = Path("data/slowkaru.db").resolve()
+    if not source.exists():
         pytest.skip("Production DB not initialized")
 
     import importlib.util
@@ -300,9 +302,32 @@ def test_phase3_full_series_audit_and_opening_completeness():
     assert spec.loader is not None
     spec.loader.exec_module(a04)
 
-    report = a04.run_audit(db_path=db, mark_audited=False)
-    assert report["episodes_total"] == 67
-    assert report["episodes_by_processing_status"].get("audited") == 67
+    db = tmp_path / "audit.db"
+    with closing(sqlite3.connect(source.as_uri() + "?mode=ro", uri=True)) as original:
+        with closing(sqlite3.connect(db)) as snapshot:
+            original.backup(snapshot)
+            if new_episode:
+                snapshot.execute(
+                    """
+                    INSERT INTO episodes (video_id, episode_label, title, url, duration_sec, processing_status)
+                    VALUES ('test-new-ep', '#nuevo', 'Episodio de prueba', 'https://example.test/', 10, 'matched')
+                    """
+                )
+                snapshot.execute(
+                    """
+                    INSERT INTO video_appearances (video_id, appearance_order, appearance_type, game_start_sec, game_end_sec)
+                    VALUES ('test-new-ep', 1, 'aborted', 0, 10)
+                    """
+                )
+                snapshot.commit()
+            expected_total = snapshot.execute("SELECT COUNT(*) FROM episodes").fetchone()[0]
+            expected_audited = snapshot.execute(
+                "SELECT COUNT(*) FROM episodes WHERE processing_status IN ('audited', 'matched')"
+            ).fetchone()[0]
+
+    report = a04.run_audit(db_path=db)
+    assert report["episodes_total"] == expected_total
+    assert report["episodes_by_processing_status"].get("audited", 0) == expected_audited
     assert report["audit_counts"]["zero_appearance_episodes"] == 0
     assert report["audit_counts"]["order_jumps"] == 0
     assert report["audit_counts"]["incomplete_openings"] == 0
