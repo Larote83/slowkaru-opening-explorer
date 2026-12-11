@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { Chess } from 'chess.js';
-import type { Key } from 'chessground/types';
+import type { Key } from '@lichess-org/chessground/types';
 import { ChevronLeft, ChevronRight, Copy, RotateCcw, RotateCw } from 'lucide-react';
 import type { Appearance, EpdIndex } from '../types';
 import { canonicalEpd, filteredContinuations } from '../utils/chessHelpers';

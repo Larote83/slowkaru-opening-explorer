@@ -4,7 +4,7 @@ Aplicación web estática y pipeline reproducible de datos + visión artificial 
 
 ## Características principales
 
-- **Explorador interactivo de aperturas (`chessground` + `chess.js`):** realiza jugadas legales, retrocede/avanza, gira el tablero, pega una secuencia SAN o importa una posición FEN/EPD para localizar todas las partidas de Slowkaru que alcanzan esa posición (**con soporte de transposiciones** por EPD canónico de 4 campos) y sus continuaciones con recuento.
+- **Explorador interactivo de aperturas (`@lichess-org/chessground` + `chess.js`):** realiza jugadas legales, retrocede/avanza, gira el tablero, pega una secuencia SAN o importa una posición FEN/EPD para localizar todas las partidas de Slowkaru que alcanzan esa posición (**con soporte de transposiciones** por EPD canónico de 4 campos) y sus continuaciones con recuento.
 - **Buscador avanzado:** selección múltiple de familias de aperturas (bilingüe ES/EN), variante/subvariante, código ECO, color de Hikaru, rol (`Hikaru juega` vs `Hikaru se enfrenta a`), accesos rápidos y rangos personalizados de ELO del rival y de Hikaru, episodio, fecha, resultado, control de tiempo y estado real de verificación.
 - **Repertorio personal (`localStorage`):** preset opcional preconfigurado para nivel principiante/intermedio (`600–1000` ELO en Chess.com) con Ruy López (blancas), Apertura Vienesa (blancas), Caro-Kann (negras) e India de Rey (negras), completamente editable y sin limitar el resto de la base de datos.
 - **Explorador de episodios:** todos los episodios ordenados (`#1`–`#66`, incluyendo `#11` recuperado fuera de la playlist oficial, `#39a/#39b` y `#52`), desplegando cada partida en su orden real de aparición.
@@ -40,7 +40,7 @@ slowkaru-opening-explorer/
 ### Requisitos del sistema
 - **Python** ≥ 3.11 (probado con 3.14)
 - **SQLite3** CLI y **FFmpeg** (para análisis visual con OpenCV/yt-dlp)
-- **Node.js** ≥ 20 y **npm** (para compilar la aplicación web en `web/`)
+- **Node.js** ≥ 24 y **npm** (para compilar la aplicación web en `web/`)
 
 ### Instalación local
 ```bash
@@ -53,7 +53,7 @@ pip install -r requirements.txt
 sqlite3 data/slowkaru.db < db/schema.sql
 
 # 3. Dependencias frontend
-npm --prefix web install
+npm --prefix web ci
 ```
 
 No se requieren credenciales, API keys ni servicios de pago.
