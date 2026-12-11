@@ -125,7 +125,7 @@ Cuando esta versión esté publicada en GitHub Pages:
 
 Puedes abrir el tablero, buscar partidas, ver episodios y consultar tu repertorio sin Internet. Los vídeos de YouTube requieren conexión. [Guía de instalación de Apple](https://support.apple.com/es-mx/guide/iphone/iphea86e5236/ios)
 
-Al volver a abrir la app o recuperar la conexión, busca si hay una versión publicada más reciente. También puedes pulsar **Buscar actualizaciones**. Cuando esté completamente descargada, pulsa **Actualizar ahora**. La página vuelve a abrirse con el catálogo y el índice nuevos. Tu repertorio se conserva.
+La app busca versiones nuevas al volver a abrirla o al recuperar la conexión. También puedes pulsar **Buscar actualizaciones**. Cuando esté completamente descargada, pulsa **Actualizar ahora**. La página vuelve a abrirse con el catálogo y el índice nuevos. Tu repertorio se conserva.
 
 La compilación de producción genera `web/dist/sw.js` y le da una versión basada en la app y en los dos JSON publicados. Una descarga incompleta deja activa la versión guardada. El manifiesto y la caché usan rutas relativas al directorio de publicación, incluida la subruta de GitHub Pages.
 
