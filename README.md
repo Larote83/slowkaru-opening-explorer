@@ -114,6 +114,23 @@ Los tests verifican:
 
 ---
 
+## Instalar en el iPhone y usar sin conexión
+
+Cuando esta versión esté publicada en GitHub Pages:
+
+1. Abre [Master Slowkaru Opening Explorer](https://larote83.github.io/slowkaru-opening-explorer/) en **Safari**.
+2. Pulsa **Compartir** y elige **Añadir a pantalla de inicio**. Según el diseño de Safari, **Compartir** puede estar dentro del menú de la página.
+3. Activa **Abrir como app web** si aparece y toca **Añadir**.
+4. Abre **Slowkaru** desde su icono con Internet y espera a que diga **Tablero e índice disponibles sin conexión**. Después puedes probarlo en modo avión.
+
+Puedes abrir el tablero, buscar partidas, ver episodios y consultar tu repertorio sin Internet. Los vídeos de YouTube requieren conexión. [Guía de instalación de Apple](https://support.apple.com/es-mx/guide/iphone/iphea86e5236/ios)
+
+Al volver a abrir la app o recuperar la conexión, busca si hay una versión publicada más reciente. También puedes pulsar **Buscar actualizaciones**. Cuando esté completamente descargada, pulsa **Actualizar ahora**. La página vuelve a abrirse con el catálogo y el índice nuevos. Tu repertorio se conserva.
+
+La compilación de producción genera `web/dist/sw.js` y le da una versión basada en la app y en los dos JSON publicados. Una descarga incompleta deja activa la versión guardada. El manifiesto y la caché usan rutas relativas al directorio de publicación, incluida la subruta de GitHub Pages.
+
+---
+
 ## Fuentes y licencias
 
 - **YouTube (`@GMHikaru`):** playlist oficial [`PL4KCWZ5Ti2H4hFLv7HBwVzYflOrUZ3qum`](https://www.youtube.com/playlist?list=PL4KCWZ5Ti2H4hFLv7HBwVzYflOrUZ3qum). Los vídeos pertenecen a su autor; esta aplicación enlaza directamente a YouTube respetando sus condiciones de uso.
