@@ -10,6 +10,7 @@ import { RivalEloFilter, type RivalEloFilterProps } from './RivalEloFilter';
 import { matchesElo } from '../utils/elo';
 import type { SharedPosition } from '../utils/positionLink';
 import { CopyPositionLink } from './CopyPositionLink';
+import { TrainingTab } from './TrainingTab';
 
 interface OpeningExplorerTabProps {
   linkedPosition?: SharedPosition | 'invalid';
@@ -47,6 +48,7 @@ export function OpeningExplorerTab({
   const [inputErr, setInputErr] = useState<string>('');
   const [copyStatus, setCopyStatus] = useState<{ epd: string; message: string } | null>(null);
   const [keyboardMove, setKeyboardMove] = useState('');
+  const [training, setTraining] = useState(false);
 
   const { chess, lastMove } = useMemo(() => {
     const c = new Chess(baseFen);
@@ -172,13 +174,19 @@ export function OpeningExplorerTab({
     }
   }
 
+  if (training) {
+    return <TrainingTab appearancesById={appearancesById} rivalElo={rivalElo} onExit={() => setTraining(false)} />;
+  }
+
   return (
     <section className="explorer-layout">
       <div className="explorer-left">
         <div className="panel">
           <div className="panel-title-row">
             <h2>Tablero interactivo (con transposiciones)</h2>
-            <span className="badge badge-info">EPD 4 campos</span>
+            <button type="button" className="btn btn-secondary training-button" onClick={() => setTraining(true)}>
+              ¿Qué jugó Hikaru?
+            </button>
           </div>
 
           {linkedPosition === 'invalid' && (

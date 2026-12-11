@@ -313,6 +313,19 @@ input:focus, select:focus {
   margin-bottom: 10px;
 }
 
+.training-layout { max-width: 580px; margin-inline: auto; }
+.training-turn, .training-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.training-turn { margin: 12px 0 8px; }
+.training-status { margin: 0 0 8px; }
+.training-actions { margin-bottom: 10px; }
+.training-source { color: var(--muted); }
+.training-button { min-height: 44px; }
+
 .position-share {
   display: grid;
   min-width: 0;
@@ -1012,9 +1025,9 @@ input:focus, select:focus {
   .nav-short, .card-video-short { display: inline; }
   .site-footer { padding-bottom: calc(72px + env(safe-area-inset-bottom)); }
 
-  .explorer-left > .panel:first-child { padding: 12px; }
+  .explorer-left > .panel:first-child, .training-layout { padding: 12px; }
   .cg-board-shell { max-width: none; }
-  .explorer-left > .panel:first-child .cg-board-shell {
+  .explorer-left > .panel:first-child .cg-board-shell, .training-layout .cg-board-shell {
     width: calc(100% + 24px);
     margin-inline: -12px;
   }
