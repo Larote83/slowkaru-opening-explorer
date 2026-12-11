@@ -57,12 +57,17 @@ code {
 .brand-row {
   max-width: 1400px;
   margin: 0 auto 12px;
-  display: flex;
-  justify-content: space-between;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
-  gap: 12px;
-  flex-wrap: wrap;
+  gap: 6px 12px;
 }
+
+.brand-row > :is(.subtitle, .header-pills) { grid-column: 1 / -1; }
+
+.language-switch { display: flex; gap: 4px; }
+.language-switch .btn { min-height: 44px; padding: 6px 9px; }
+.language-switch .btn[aria-pressed="true"] { border-color: var(--accent); background: #0c4a6e; }
 
 .brand-row h1 {
   margin: 0;

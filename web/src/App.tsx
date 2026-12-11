@@ -1,3 +1,4 @@
+import { useLanguage } from './i18n/LanguageProvider';
 import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
 import { BarChart3, Bookmark, Compass, Film, Search } from 'lucide-react';
 import type { Appearance, CatalogData, EpdIndex } from './types';
@@ -13,6 +14,8 @@ const EpisodesTab = lazy(() => import('./components/EpisodesTab').then((module) 
 const StatsTab = lazy(() => import('./components/StatsTab').then((module) => ({ default: module.StatsTab })));
 const PgnModal = lazy(() => import('./components/PgnModal').then((module) => ({ default: module.PgnModal })));
 
+type LoadError = { file: string; status?: number };
+
 type TabKey = 'explorer' | 'search' | 'repertoire' | 'episodes' | 'stats';
 
 function readLinkedPosition() {
@@ -22,13 +25,14 @@ function readLinkedPosition() {
 }
 
 export default function App() {
+  const { language, setLanguage, t } = useLanguage();
   const online = useOnlineStatus();
   const [tab, setTab] = useState<TabKey>('explorer');
   const [linkedPosition, setLinkedPosition] = useState(readLinkedPosition);
   const [catalog, setCatalog] = useState<CatalogData | null>(null);
   const [epdIndex, setEpdIndex] = useState<EpdIndex | null>(null);
-  const [catalogError, setCatalogError] = useState('');
-  const [epdError, setEpdError] = useState('');
+  const [catalogError, setCatalogError] = useState<LoadError | null>(null);
+  const [epdError, setEpdError] = useState<LoadError | null>(null);
   const [modalItem, setModalItem] = useState<Appearance | null>(null);
   const [rivalEloRange, setRivalEloRange] = useState(ALL_ELO);
   const [myLevel, setMyLevel] = useState(readMyLevel);
@@ -58,22 +62,29 @@ export default function App() {
 
   useEffect(() => {
     const controller = new AbortController();
-    async function load<T>(file: string, onSuccess: (value: T) => void, onError: (message: string) => void) {
+    async function load<T>(file: string, onSuccess: (value: T) => void, onError: (error: LoadError) => void) {
       try {
         const response = await fetch(`./data/${file}`, { signal: controller.signal });
-        if (!response.ok) throw new Error(`No se pudo cargar ${file} (${response.status}).`);
+        if (!response.ok) {
+          if (!controller.signal.aborted) onError({ file, status: response.status });
+          return;
+        }
         const data = await response.json() as T;
         if (!controller.signal.aborted) onSuccess(data);
-      } catch (error) {
-        if (!controller.signal.aborted) {
-          onError(error instanceof Error ? error.message : `No se pudo cargar ${file}.`);
-        }
+      } catch {
+        if (!controller.signal.aborted) onError({ file });
       }
     }
     void load<CatalogData>('catalog.json', setCatalog, setCatalogError);
     void load<EpdIndex>('epd_index.json', setEpdIndex, setEpdError);
     return () => controller.abort();
   }, []);
+
+  function loadErrorText({ file, status }: LoadError) {
+    return status === undefined
+      ? t('No se pudo cargar {file}.', { file })
+      : t('No se pudo cargar {file} ({status}).', { file, status });
+  }
 
   const appearancesById = useMemo(() => {
     const map = new Map<number, Appearance>();
@@ -90,26 +101,32 @@ export default function App() {
       <div className="app-shell">
         <header className="top-header">
           <div className="brand-row">
-            <div>
-              <h1>Master Slowkaru Opening Explorer</h1>
-              <p className="subtitle">
-                Índice interactivo de aperturas, posiciones y marcas temporales de la serie educativa del GM Hikaru Nakamura
-              </p>
+            <h1>Master Slowkaru Opening Explorer</h1>
+            <div className="language-switch" role="group" aria-label={t('Idioma')}>
+              <button type="button" className="btn btn-ghost" lang="es" aria-pressed={language === 'es'} onClick={() => setLanguage('es')}>
+                Español
+              </button>
+              <button type="button" className="btn btn-ghost" lang="en" aria-pressed={language === 'en'} onClick={() => setLanguage('en')}>
+                English
+              </button>
             </div>
+            <p className="subtitle">
+              {t('Índice interactivo de aperturas, posiciones y marcas temporales de la serie educativa del GM Hikaru Nakamura')}
+            </p>
             {catalog && (
               <div className="header-pills">
-                <span className="badge badge-info">{catalog.coverage.episodes_total} episodios</span>
+                <span className="badge badge-info">{catalog.coverage.episodes_total}{' ' + t('episodios')}</span>
                 <span className="badge badge-info">
-                  {catalog.coverage.appearances_played_matched} partidas emparejadas
+                  {catalog.coverage.appearances_played_matched}{' ' + t('partidas emparejadas')}
                 </span>
                 <span className="badge badge-muted">
-                  {catalog.coverage.epd_positions_indexed.toLocaleString('es-ES')} posiciones EPD
+                  {catalog.coverage.epd_positions_indexed.toLocaleString(language)}{' ' + t('posiciones EPD')}
                 </span>
               </div>
             )}
           </div>
 
-          <nav className="main-nav" aria-label="Navegación principal">
+          <nav className="main-nav" aria-label={t('Navegación principal')}>
             <button
               type="button"
               className={`nav-btn ${tab === 'explorer' ? 'active' : ''}`}
@@ -117,8 +134,8 @@ export default function App() {
               onClick={() => setTab('explorer')}
             >
               <Compass aria-hidden="true" size={16} />
-              <span className="nav-full">Explorador de tablero</span>
-              <span className="nav-short">Tablero</span>
+              <span className="nav-full">{t('Explorador de tablero')}</span>
+              <span className="nav-short">{t('Tablero')}</span>
             </button>
             <button
               type="button"
@@ -127,8 +144,8 @@ export default function App() {
               onClick={() => setTab('search')}
             >
               <Search aria-hidden="true" size={16} />
-              <span className="nav-full">Buscador avanzado</span>
-              <span className="nav-short">Buscar</span>
+              <span className="nav-full">{t('Buscador avanzado')}</span>
+              <span className="nav-short">{t('Buscar')}</span>
             </button>
             <button
               type="button"
@@ -137,8 +154,8 @@ export default function App() {
               onClick={() => setTab('repertoire')}
             >
               <Bookmark aria-hidden="true" size={16} />
-              <span className="nav-full">Mi repertorio</span>
-              <span className="nav-short">Repertorio</span>
+              <span className="nav-full">{t('Mi repertorio')}</span>
+              <span className="nav-short">{t('Repertorio')}</span>
             </button>
             <button
               type="button"
@@ -146,7 +163,7 @@ export default function App() {
               aria-current={tab === 'episodes' ? 'page' : undefined}
               onClick={() => setTab('episodes')}
             >
-              <Film aria-hidden="true" size={16} /> <span>Episodios</span>
+              <Film aria-hidden="true" size={16} /> <span>{t('Episodios')}</span>
             </button>
             <button
               type="button"
@@ -155,25 +172,25 @@ export default function App() {
               onClick={() => setTab('stats')}
             >
               <BarChart3 aria-hidden="true" size={16} />
-              <span className="nav-full">Estadísticas y cobertura</span>
-              <span className="nav-short">Estadísticas</span>
+              <span className="nav-full">{t('Estadísticas y cobertura')}</span>
+              <span className="nav-short">{t('Estadísticas')}</span>
             </button>
           </nav>
         </header>
 
         <main className="main-content">
           <PwaStatus />
-          {catalogError && <div className="error-box" role="alert">{catalogError}</div>}
-          {tab === 'explorer' && epdError && <div className="error-box" role="alert">{epdError}</div>}
+          {catalogError && <div className="error-box" role="alert">{loadErrorText(catalogError)}</div>}
+          {tab === 'explorer' && epdError && <div className="error-box" role="alert">{loadErrorText(epdError)}</div>}
           {!catalogError && !catalog && (
-            <div className="loading-box" role="status">Cargando catálogo de Slowkaru…</div>
+            <div className="loading-box" role="status">{t('Cargando catálogo de Slowkaru…')}</div>
           )}
           {tab === 'explorer' && catalog && !epdIndex && !epdError && (
-            <div className="loading-box" role="status">Cargando índice de posiciones…</div>
+            <div className="loading-box" role="status">{t('Cargando índice de posiciones…')}</div>
           )}
 
           {catalog && (
-            <Suspense fallback={<div className="loading-box" role="status">Cargando esta sección…</div>}>
+            <Suspense fallback={<div className="loading-box" role="status">{t('Cargando esta sección…')}</div>}>
               {tab === 'explorer' && epdIndex && (
                 <OpeningExplorerTab
                   key={linkedPosition?.fragment}
@@ -221,16 +238,16 @@ export default function App() {
 
         <footer className="site-footer">
           <div>
-            Fuentes: Playlist oficial de <strong>@GMHikaru</strong> (YouTube), API pública de <strong>Chess.com</strong> (<code>ch355isgrt</code>) y taxonomía <strong>lichess-org/chess-openings</strong> (CC0).
+            {t('Fuentes: Playlist oficial de') + ' '}<strong>@GMHikaru</strong>{' ' + t('(YouTube), API pública de') + ' '}<strong>Chess.com</strong> (<code>ch355isgrt</code>{t(') y taxonomía') + ' '}<strong>lichess-org/chess-openings</strong> (CC0).
           </div>
           <div>
-            Los estados de verificación reflejan fielmente el grado real de auditoría en SQLite.
+            {t('Los estados de verificación reflejan fielmente el grado real de auditoría en SQLite.')}
           </div>
-          <div>Proyecto no oficial hecho por un fan.</div>
+          <div>{t('Proyecto no oficial hecho por un fan.')}</div>
         </footer>
 
         {modalItem && (
-          <Suspense fallback={<div className="loading-box" role="status">Cargando partida…</div>}>
+          <Suspense fallback={<div className="loading-box" role="status">{t('Cargando partida…')}</div>}>
             <PgnModal item={modalItem} onClose={() => setModalItem(null)} />
           </Suspense>
         )}
