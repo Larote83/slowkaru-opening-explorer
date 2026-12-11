@@ -281,7 +281,15 @@ input:focus, select:focus {
   margin: 0 auto 10px;
 }
 
-.cg-wrap coords { font-size: 0.75rem; }
+.cg-wrap coords { font-size: 0.75rem; font-weight: 700; opacity: 1; }
+.cg-wrap coords.files { left: 0; bottom: 3px; height: auto; line-height: 1; text-align: right; }
+.cg-wrap coords.files coord { flex: 1 1 12.5%; padding-right: 4px; }
+.cg-wrap coords.ranks { left: 3px; top: 0; }
+.cg-wrap coords.ranks coord { transform: none; line-height: 1; padding-top: 3px; }
+.cg-wrap :is(coords.ranks, coords.files) > coord:nth-child(n) {
+  color: #28170e;
+  text-shadow: 0 0 2px #f7e1bc;
+}
 
 .cg-wrap-inner {
   width: 100%;
