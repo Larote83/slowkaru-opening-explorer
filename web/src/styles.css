@@ -313,6 +313,16 @@ input:focus, select:focus {
   margin-bottom: 10px;
 }
 
+.position-share {
+  display: grid;
+  min-width: 0;
+  justify-items: center;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+.position-share .btn { min-height: 44px; }
+.position-share p { margin: 0; }
+
 .quick-lines {
   display: flex;
   gap: 6px;

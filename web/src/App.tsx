@@ -5,6 +5,7 @@ import { OpeningExplorerTab } from './components/OpeningExplorerTab';
 import { PwaStatus } from './components/PwaStatus';
 import { OnlineContext, useOnlineStatus } from './utils/connection';
 import { ALL_ELO, eloBands, readMyLevel, storeMyLevel, type EloRange } from './utils/elo';
+import { readPositionLink } from './utils/positionLink';
 
 const SearchTab = lazy(() => import('./components/SearchTab').then((module) => ({ default: module.SearchTab })));
 const RepertoireTab = lazy(() => import('./components/RepertoireTab').then((module) => ({ default: module.RepertoireTab })));
@@ -14,9 +15,16 @@ const PgnModal = lazy(() => import('./components/PgnModal').then((module) => ({ 
 
 type TabKey = 'explorer' | 'search' | 'repertoire' | 'episodes' | 'stats';
 
+function readLinkedPosition() {
+  const fragment = window.location.hash;
+  const position = readPositionLink(fragment);
+  return position === null ? null : { fragment, position };
+}
+
 export default function App() {
   const online = useOnlineStatus();
   const [tab, setTab] = useState<TabKey>('explorer');
+  const [linkedPosition, setLinkedPosition] = useState(readLinkedPosition);
   const [catalog, setCatalog] = useState<CatalogData | null>(null);
   const [epdIndex, setEpdIndex] = useState<EpdIndex | null>(null);
   const [catalogError, setCatalogError] = useState('');
@@ -33,6 +41,20 @@ export default function App() {
   }
 
   const rivalElo = { range: rivalEloRange, bands, myLevel, onChange: setRivalEloRange, onSaveMyLevel: saveMyLevel };
+
+  useEffect(() => {
+    function openLinkedPosition() {
+      const next = readLinkedPosition();
+      setLinkedPosition(next);
+      if (next) {
+        setTab('explorer');
+        setModalItem(null);
+      }
+    }
+
+    window.addEventListener('hashchange', openLinkedPosition);
+    return () => window.removeEventListener('hashchange', openLinkedPosition);
+  }, []);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -154,6 +176,8 @@ export default function App() {
             <Suspense fallback={<div className="loading-box" role="status">Cargando esta sección…</div>}>
               {tab === 'explorer' && epdIndex && (
                 <OpeningExplorerTab
+                  key={linkedPosition?.fragment}
+                  linkedPosition={linkedPosition?.position}
                   appearancesById={appearancesById}
                   epdIndex={epdIndex}
                   rivalElo={rivalElo}

@@ -5,6 +5,7 @@ import { ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, Download, Play,
 import type { Appearance } from '../types';
 import { exportAppearancesPgn, formatTime } from '../utils/chessHelpers';
 import { ChessgroundBoard } from './ChessgroundBoard';
+import { CopyPositionLink } from './CopyPositionLink';
 import { VideoLink } from './VideoLink';
 import { OnlineContext } from '../utils/connection';
 
@@ -118,6 +119,7 @@ export function PgnModal({ item, onClose }: PgnModalProps) {
                 <RotateCw size={15} />
               </button>
             </div>
+            <CopyPositionLink fen={current.fen} orientation={orientation} />
           </div>
 
           <div className="modal-moves-col">

@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Chess } from 'chess.js';
+import { Chess, DEFAULT_POSITION } from 'chess.js';
 import type { Key } from '@lichess-org/chessground/types';
 import { ChevronLeft, ChevronRight, Copy, RotateCcw, RotateCw } from 'lucide-react';
 import type { Appearance, EpdIndex } from '../types';
@@ -8,8 +8,11 @@ import { ChessgroundBoard } from './ChessgroundBoard';
 import { GameResults } from './GameResults';
 import { RivalEloFilter, type RivalEloFilterProps } from './RivalEloFilter';
 import { matchesElo } from '../utils/elo';
+import type { SharedPosition } from '../utils/positionLink';
+import { CopyPositionLink } from './CopyPositionLink';
 
 interface OpeningExplorerTabProps {
+  linkedPosition?: SharedPosition | 'invalid';
   appearancesById: Map<number, Appearance>;
   epdIndex: EpdIndex;
   rivalElo: RivalEloFilterProps;
@@ -27,15 +30,17 @@ const QUICK_LINES = [
 ];
 
 export function OpeningExplorerTab({
+  linkedPosition,
   appearancesById,
   epdIndex,
   rivalElo,
   onOpenBoard,
 }: OpeningExplorerTabProps) {
-  const [baseFen, setBaseFen] = useState<string>(new Chess().fen());
+  const initialPosition = linkedPosition === 'invalid' ? undefined : linkedPosition;
+  const [baseFen, setBaseFen] = useState(initialPosition?.fen ?? DEFAULT_POSITION);
   const [historySan, setHistorySan] = useState<string[]>([]);
   const [cursor, setCursor] = useState<number>(0);
-  const [orientation, setOrientation] = useState<'white' | 'black'>('white');
+  const [orientation, setOrientation] = useState<SharedPosition['orientation']>(initialPosition?.orientation ?? 'white');
   const [colorFilter, setColorFilter] = useState<string>('');
   const [seqInput, setSeqInput] = useState<string>('');
   const [fenInput, setFenInput] = useState<string>('');
@@ -176,6 +181,10 @@ export function OpeningExplorerTab({
             <span className="badge badge-info">EPD 4 campos</span>
           </div>
 
+          {linkedPosition === 'invalid' && (
+            <p className="error-inline" role="alert">El enlace contiene una posición inválida. Puedes jugar desde la posición inicial.</p>
+          )}
+
           <ChessgroundBoard
             fen={chess.fen()}
             orientation={orientation}
@@ -214,6 +223,8 @@ export function OpeningExplorerTab({
               <RotateCw size={15} /> Girar
             </button>
           </div>
+
+          <CopyPositionLink fen={chess.fen()} orientation={orientation} />
 
           <RivalEloFilter {...rivalElo} />
 
