@@ -23,6 +23,7 @@ jobs:
         with:
           node-version: 24
       - run: npm --prefix web ci
+      - run: npm --prefix web test
       - run: npm --prefix web run build
       - uses: actions/upload-pages-artifact@v3
         with:
