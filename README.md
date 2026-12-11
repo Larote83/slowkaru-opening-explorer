@@ -53,7 +53,7 @@ pip install -r requirements.txt
 sqlite3 data/slowkaru.db < db/schema.sql
 
 # 3. Dependencias frontend
-npm --prefix web ci
+(cd web && npm ci)
 ```
 
 No se requieren credenciales, API keys ni servicios de pago.
