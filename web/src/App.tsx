@@ -82,6 +82,7 @@ export function App() {
           <button
             type="button"
             className={`nav-btn ${tab === 'explorer' ? 'active' : ''}`}
+            aria-current={tab === 'explorer' ? 'page' : undefined}
             onClick={() => setTab('explorer')}
           >
             <Compass size={16} /> Explorador de tablero
@@ -89,6 +90,7 @@ export function App() {
           <button
             type="button"
             className={`nav-btn ${tab === 'search' ? 'active' : ''}`}
+            aria-current={tab === 'search' ? 'page' : undefined}
             onClick={() => setTab('search')}
           >
             <Search size={16} /> Buscador avanzado
@@ -96,6 +98,7 @@ export function App() {
           <button
             type="button"
             className={`nav-btn ${tab === 'repertoire' ? 'active' : ''}`}
+            aria-current={tab === 'repertoire' ? 'page' : undefined}
             onClick={() => setTab('repertoire')}
           >
             <Bookmark size={16} /> Mi repertorio
@@ -103,6 +106,7 @@ export function App() {
           <button
             type="button"
             className={`nav-btn ${tab === 'episodes' ? 'active' : ''}`}
+            aria-current={tab === 'episodes' ? 'page' : undefined}
             onClick={() => setTab('episodes')}
           >
             <Film size={16} /> Episodios
@@ -110,6 +114,7 @@ export function App() {
           <button
             type="button"
             className={`nav-btn ${tab === 'stats' ? 'active' : ''}`}
+            aria-current={tab === 'stats' ? 'page' : undefined}
             onClick={() => setTab('stats')}
           >
             <BarChart3 size={16} /> Estadísticas y cobertura

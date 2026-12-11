@@ -84,7 +84,7 @@ export function StatsTab({ stats, coverage, generatedAt }: StatsTabProps) {
 
         <div className="status-breakdown-grid">
           <div>
-            <h4>Por estado de emparejamiento (<code>match_status</code>)</h4>
+            <h3>Por estado de emparejamiento (<code>match_status</code>)</h3>
             <ul className="clean-list">
               {Object.entries(coverage.appearances_by_match_status).map(([k, v]) => (
                 <li key={k}><code>{k}</code>: <b>{v}</b></li>
@@ -92,7 +92,7 @@ export function StatsTab({ stats, coverage, generatedAt }: StatsTabProps) {
             </ul>
           </div>
           <div>
-            <h4>Por estado de marca temporal (<code>timestamp_status</code>)</h4>
+            <h3>Por estado de marca temporal (<code>timestamp_status</code>)</h3>
             <ul className="clean-list">
               {Object.entries(coverage.appearances_by_timestamp_status).map(([k, v]) => (
                 <li key={k}><code>{k}</code>: <b>{v}</b></li>
@@ -100,7 +100,7 @@ export function StatsTab({ stats, coverage, generatedAt }: StatsTabProps) {
             </ul>
           </div>
           <div>
-            <h4>Por naturaleza de aparición (<code>appearance_type</code>)</h4>
+            <h3>Por naturaleza de aparición (<code>appearance_type</code>)</h3>
             <ul className="clean-list">
               <li>Jugadas por Hikaru (<code>played</code>): <b>{coverage.appearances_played}</b></li>
               <li>Ejemplos de terceros (<code>third_party_example</code>): <b>{coverage.appearances_third_party}</b></li>

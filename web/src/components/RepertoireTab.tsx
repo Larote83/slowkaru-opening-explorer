@@ -189,21 +189,21 @@ export function RepertoireTab({
         </div>
 
         <div className="rep-add-box">
-          <h4>Añadir apertura al repertorio</h4>
+          <h3>Añadir apertura al repertorio</h3>
           <div className="rep-add-grid">
-            <select value={newFam} onChange={(e) => setNewFam(e.target.value)}>
+            <select aria-label="Familia de apertura" value={newFam} onChange={(e) => setNewFam(e.target.value)}>
               {familiesCatalog.map((f) => (
                 <option key={f.family_en} value={f.family_en}>
                   {f.family_es} ({f.count})
                 </option>
               ))}
             </select>
-            <select value={newColor} onChange={(e) => setNewColor(e.target.value as 'white' | 'black')}>
+            <select aria-label="Color de Hikaru" value={newColor} onChange={(e) => setNewColor(e.target.value as 'white' | 'black')}>
               <option value="white">Hikaru con blancas</option>
               <option value="black">Hikaru con negras</option>
             </select>
-            <input type="number" value={newMinElo} onChange={(e) => setNewMinElo(e.target.value)} placeholder="ELO mín" />
-            <input type="number" value={newMaxElo} onChange={(e) => setNewMaxElo(e.target.value)} placeholder="ELO máx" />
+            <input type="number" aria-label="ELO mínimo del rival" value={newMinElo} onChange={(e) => setNewMinElo(e.target.value)} placeholder="ELO mín" />
+            <input type="number" aria-label="ELO máximo del rival" value={newMaxElo} onChange={(e) => setNewMaxElo(e.target.value)} placeholder="ELO máx" />
             <button type="button" className="btn btn-primary" onClick={addLine}>
               <Plus size={14} /> Añadir
             </button>

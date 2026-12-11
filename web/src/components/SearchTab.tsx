@@ -186,17 +186,17 @@ export function SearchTab({
 
         <div className="filters-grid">
           <div className="field">
-            <label>Búsqueda rápida (apertura, ECO, jugada, episodio)</label>
+            <label htmlFor="search-query">Búsqueda rápida (apertura, ECO, jugada, episodio)</label>
             <input
-              value={query}
+              id="search-query" value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Ej. Caro-Kann, Vienna, B12, #23..."
             />
           </div>
 
           <div className="field">
-            <label>Añadir familias de aperturas (multiselección)</label>
-            <select value={familyPicker} onChange={(e) => addFamily(e.target.value)}>
+            <label htmlFor="search-familyPicker">Añadir familias de aperturas (multiselección)</label>
+            <select id="search-familyPicker" value={familyPicker} onChange={(e) => addFamily(e.target.value)}>
               <option value="">+ Seleccionar apertura/familia...</option>
               {familiesCatalog.map((f) => (
                 <option key={f.family_en} value={f.family_en}>
@@ -207,26 +207,26 @@ export function SearchTab({
           </div>
 
           <div className="field">
-            <label>Variante / Subvariante</label>
+            <label htmlFor="search-variantQuery">Variante / Subvariante</label>
             <input
-              value={variantQuery}
+              id="search-variantQuery" value={variantQuery}
               onChange={(e) => setVariantQuery(e.target.value)}
               placeholder="Ej. Avance, Dragón, Mieses..."
             />
           </div>
 
           <div className="field">
-            <label>Código ECO</label>
+            <label htmlFor="search-ecoFilter">Código ECO</label>
             <input
-              value={ecoFilter}
+              id="search-ecoFilter" value={ecoFilter}
               onChange={(e) => setEcoFilter(e.target.value)}
               placeholder="Ej. B12, C26, D00"
             />
           </div>
 
           <div className="field">
-            <label>Color de Hikaru</label>
-            <select value={color} onChange={(e) => setColor(e.target.value)}>
+            <label htmlFor="search-color">Color de Hikaru</label>
+            <select id="search-color" value={color} onChange={(e) => setColor(e.target.value)}>
               <option value="">Ambos colores</option>
               <option value="white">Blancas</option>
               <option value="black">Negras</option>
@@ -234,8 +234,8 @@ export function SearchTab({
           </div>
 
           <div className="field">
-            <label>Rol en la apertura</label>
-            <select value={role} onChange={(e) => setRole(e.target.value)}>
+            <label htmlFor="search-role">Rol en la apertura</label>
+            <select id="search-role" value={role} onChange={(e) => setRole(e.target.value)}>
               <option value="">Cualquier rol</option>
               <option value="hikaru_plays">Hikaru juega esta apertura/defensa</option>
               <option value="hikaru_faces">Hikaru se enfrenta a esta apertura/defensa</option>
@@ -244,24 +244,24 @@ export function SearchTab({
           </div>
 
           <div className="field">
-            <label>ELO rival (mín / máx)</label>
-            <div className="dual-input">
-              <input type="number" value={minOppElo} onChange={(e) => setMinOppElo(e.target.value)} placeholder="Mín" />
-              <input type="number" value={maxOppElo} onChange={(e) => setMaxOppElo(e.target.value)} placeholder="Máx" />
+            <span className="meta-k" id="search-minOppElo">ELO rival (mín / máx)</span>
+            <div className="dual-input" role="group" aria-labelledby="search-minOppElo">
+              <input type="number" aria-label="ELO mínimo del rival" value={minOppElo} onChange={(e) => setMinOppElo(e.target.value)} placeholder="Mín" />
+              <input type="number" aria-label="ELO máximo del rival" value={maxOppElo} onChange={(e) => setMaxOppElo(e.target.value)} placeholder="Máx" />
             </div>
           </div>
 
           <div className="field">
-            <label>ELO Hikaru (mín / máx)</label>
-            <div className="dual-input">
-              <input type="number" value={minHikaruElo} onChange={(e) => setMinHikaruElo(e.target.value)} placeholder="Mín" />
-              <input type="number" value={maxHikaruElo} onChange={(e) => setMaxHikaruElo(e.target.value)} placeholder="Máx" />
+            <span className="meta-k" id="search-minHikaruElo">ELO Hikaru (mín / máx)</span>
+            <div className="dual-input" role="group" aria-labelledby="search-minHikaruElo">
+              <input type="number" aria-label="ELO mínimo de Hikaru" value={minHikaruElo} onChange={(e) => setMinHikaruElo(e.target.value)} placeholder="Mín" />
+              <input type="number" aria-label="ELO máximo de Hikaru" value={maxHikaruElo} onChange={(e) => setMaxHikaruElo(e.target.value)} placeholder="Máx" />
             </div>
           </div>
 
           <div className="field">
-            <label>Episodio</label>
-            <select value={episodeFilter} onChange={(e) => setEpisodeFilter(e.target.value)}>
+            <label htmlFor="search-episodeFilter">Episodio</label>
+            <select id="search-episodeFilter" value={episodeFilter} onChange={(e) => setEpisodeFilter(e.target.value)}>
               <option value="">Todos los episodios ({episodes.length})</option>
               {episodes.map((e) => (
                 <option key={e.video_id} value={e.video_id}>
@@ -272,16 +272,16 @@ export function SearchTab({
           </div>
 
           <div className="field">
-            <label>Fecha publicación (desde / hasta)</label>
-            <div className="dual-input">
-              <input type="date" value={dateFrom} onChange={(e) => setDateFrom(e.target.value)} />
-              <input type="date" value={dateTo} onChange={(e) => setDateTo(e.target.value)} />
+            <span className="meta-k" id="search-dateFrom">Fecha publicación (desde / hasta)</span>
+            <div className="dual-input" role="group" aria-labelledby="search-dateFrom">
+              <input type="date" aria-label="Fecha de publicación desde" value={dateFrom} onChange={(e) => setDateFrom(e.target.value)} />
+              <input type="date" aria-label="Fecha de publicación hasta" value={dateTo} onChange={(e) => setDateTo(e.target.value)} />
             </div>
           </div>
 
           <div className="field">
-            <label>Resultado</label>
-            <select value={outcome} onChange={(e) => setOutcome(e.target.value)}>
+            <label htmlFor="search-outcome">Resultado</label>
+            <select id="search-outcome" value={outcome} onChange={(e) => setOutcome(e.target.value)}>
               <option value="">Todos</option>
               <option value="win">Victoria de Hikaru</option>
               <option value="loss">Derrota de Hikaru</option>
@@ -290,8 +290,8 @@ export function SearchTab({
           </div>
 
           <div className="field">
-            <label>Control de tiempo</label>
-            <select value={timeControl} onChange={(e) => setTimeControl(e.target.value)}>
+            <label htmlFor="search-timeControl">Control de tiempo</label>
+            <select id="search-timeControl" value={timeControl} onChange={(e) => setTimeControl(e.target.value)}>
               <option value="">Todos</option>
               {timeControls.map((tc) => (
                 <option key={tc} value={tc}>
@@ -302,8 +302,8 @@ export function SearchTab({
           </div>
 
           <div className="field">
-            <label>Estado de verificación</label>
-            <select value={matchStatus} onChange={(e) => setMatchStatus(e.target.value)}>
+            <label htmlFor="search-matchStatus">Estado de verificación</label>
+            <select id="search-matchStatus" value={matchStatus} onChange={(e) => setMatchStatus(e.target.value)}>
               <option value="">Todos los estados</option>
               <option value="verified">Verificada</option>
               <option value="high_confidence_unverified_ts">Alta confianza (marca pendiente)</option>

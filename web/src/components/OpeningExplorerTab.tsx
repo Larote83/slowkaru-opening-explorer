@@ -38,6 +38,7 @@ export function OpeningExplorerTab({
   const [fenInput, setFenInput] = useState<string>('');
   const [inputErr, setInputErr] = useState<string>('');
   const [copiedMsg, setCopiedMsg] = useState<string>('');
+  const [keyboardMove, setKeyboardMove] = useState('');
 
   const { chess, lastMove } = useMemo(() => {
     const c = new Chess(baseFen);
@@ -55,6 +56,8 @@ export function OpeningExplorerTab({
 
   const currentEpd = useMemo(() => canonicalEpd(chess), [chess]);
   const entry = epdIndex[currentEpd];
+  const legalMoves = useMemo(() => chess.moves(), [chess]);
+  const selectedMove = legalMoves.includes(keyboardMove) ? keyboardMove : '';
 
   const matchingAppearances = useMemo(() => {
     if (!entry) return [];
@@ -181,6 +184,7 @@ export function OpeningExplorerTab({
               type="button"
               className="btn btn-ghost"
               onClick={() => setCursor((c) => Math.max(0, c - 1))}
+              aria-label="Jugada anterior"
               disabled={cursor === 0}
             >
               <ChevronLeft size={16} />
@@ -189,6 +193,7 @@ export function OpeningExplorerTab({
               type="button"
               className="btn btn-ghost"
               onClick={() => setCursor((c) => Math.min(historySan.length, c + 1))}
+              aria-label="Jugada siguiente"
               disabled={cursor >= historySan.length}
             >
               <ChevronRight size={16} />
@@ -201,6 +206,27 @@ export function OpeningExplorerTab({
               <RotateCw size={15} /> Girar
             </button>
           </div>
+
+          <details className="keyboard-moves">
+            <summary>Jugar con teclado</summary>
+            <form className="input-row" onSubmit={(event) => {
+              event.preventDefault();
+              if (selectedMove) {
+                pushSan(selectedMove);
+                setKeyboardMove('');
+              }
+            }}>
+              <select aria-label="Jugada legal" value={selectedMove} onChange={(event) => setKeyboardMove(event.target.value)}>
+                <option value="">{legalMoves.length ? 'Elige una jugada' : 'Sin jugadas legales'}</option>
+                {legalMoves.map((san) => <option key={san}>{san}</option>)}
+              </select>
+              <button type="submit" className="btn btn-secondary" disabled={!selectedMove}>Jugar</button>
+            </form>
+            <p className="muted-sm" role="status">
+              {lastMove && `Última jugada: ${historySan[cursor - 1]}. `}
+              Turno de {chess.turn() === 'w' ? 'blancas' : 'negras'}.
+            </p>
+          </details>
 
           <div className="quick-lines">
             {QUICK_LINES.map((ql) => (
@@ -218,6 +244,7 @@ export function OpeningExplorerTab({
           <div className="explorer-inputs">
             <div className="input-row">
               <input
+                aria-label="Secuencia de jugadas"
                 value={seqInput}
                 onChange={(e) => setSeqInput(e.target.value)}
                 placeholder="Secuencia SAN (ej. 1.e4 c6 2.d4 d5)"
@@ -229,6 +256,7 @@ export function OpeningExplorerTab({
             </div>
             <div className="input-row">
               <input
+                aria-label="Posición FEN o EPD"
                 value={fenInput}
                 onChange={(e) => setFenInput(e.target.value)}
                 placeholder="Importar FEN o EPD de 4 campos"
@@ -238,7 +266,7 @@ export function OpeningExplorerTab({
                 Importar FEN
               </button>
             </div>
-            {inputErr && <div className="error-inline">{inputErr}</div>}
+            {inputErr && <div className="error-inline" role="alert">{inputErr}</div>}
           </div>
 
           <div className="epd-bar">
@@ -298,12 +326,12 @@ export function OpeningExplorerTab({
           <div className="panel-title-row">
             <h2>Partidas que alcanzan esta posición ({matchingAppearances.length})</h2>
             <div className="inline-filters">
-              <select value={colorFilter} onChange={(e) => setColorFilter(e.target.value)}>
+              <select aria-label="Color de Hikaru" value={colorFilter} onChange={(e) => setColorFilter(e.target.value)}>
                 <option value="">Cualquier color</option>
                 <option value="white">Hikaru con blancas</option>
                 <option value="black">Hikaru con negras</option>
               </select>
-              <select value={maxOppElo} onChange={(e) => setMaxOppElo(e.target.value)}>
+              <select aria-label="ELO máximo del rival" value={maxOppElo} onChange={(e) => setMaxOppElo(e.target.value)}>
                 <option value="">Cualquier ELO rival</option>
                 <option value="800">Rival ≤ 800</option>
                 <option value="1000">Rival ≤ 1000</option>

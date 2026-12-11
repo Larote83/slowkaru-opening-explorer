@@ -58,6 +58,7 @@ export function EpisodesTab({ episodes, appearances, onOpenBoard }: EpisodesTabP
           <h2>Explorador de episodios ({filteredEpisodes.length} / {episodes.length})</h2>
           <input
             className="ep-search-input"
+            aria-label="Filtrar episodios"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Filtrar por número, título, apertura o fecha..."
@@ -76,6 +77,7 @@ export function EpisodesTab({ episodes, appearances, onOpenBoard }: EpisodesTabP
                 <button
                   type="button"
                   className="episode-row-btn"
+                  aria-expanded={isOpen}
                   onClick={() => toggle(ep.video_id)}
                 >
                   <span className="ep-chevron">
