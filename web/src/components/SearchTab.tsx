@@ -1,3 +1,4 @@
+import { useLanguage } from '../i18n/LanguageProvider';
 import { useMemo, useState } from 'react';
 import { Database, Download, Filter, X } from 'lucide-react';
 import type { Appearance, CoverageSummary, Episode, FamilyCatalogItem } from '../types';
@@ -31,6 +32,7 @@ export function SearchTab({
   rivalElo,
   onOpenBoard,
 }: SearchTabProps) {
+  const { t, language, localized } = useLanguage();
   const [query, setQuery] = useState('');
   const [startFiltersOpen] = useState(() => !window.matchMedia('(max-width: 820px)').matches);
   const [selectedFamilies, setSelectedFamilies] = useState<string[]>([]);
@@ -171,87 +173,87 @@ export function SearchTab({
     <section className="search-section">
       <div className="panel filters-panel">
         <div className="panel-title-row">
-          <h2><Filter size={17} /> Buscador avanzado de partidas</h2>
+          <h2><Filter size={17} />{' ' + t('Buscador avanzado de partidas')}</h2>
           <button type="button" className="btn btn-ghost btn-xs" onClick={clearFilters}>
-            Limpiar filtros
+            {t('Limpiar filtros')}
           </button>
         </div>
 
         <div className="field search-quick">
-          <label htmlFor="search-query">Búsqueda rápida (apertura, ECO, jugada, episodio)</label>
+          <label htmlFor="search-query">{t('Búsqueda rápida (apertura, ECO, jugada, episodio)')}</label>
           <input
             id="search-query" value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Ej. Caro-Kann, Vienna, B12, #23..."
+            placeholder={t('Ej. Caro-Kann, Vienna, B12, #23...')}
           />
         </div>
 
         <RivalEloFilter {...rivalElo} />
 
         <details className="search-filters" open={startFiltersOpen}>
-          <summary>Filtros de búsqueda</summary>
+          <summary>{t('Filtros de búsqueda')}</summary>
           <div className="filters-grid">
             <div className="field">
-              <label htmlFor="search-familyPicker">Añadir familias de aperturas (multiselección)</label>
+              <label htmlFor="search-familyPicker">{t('Añadir familias de aperturas (multiselección)')}</label>
               <select id="search-familyPicker" value={familyPicker} onChange={(e) => addFamily(e.target.value)}>
-                <option value="">+ Seleccionar apertura/familia...</option>
+                <option value="">{t('+ Seleccionar apertura/familia...')}</option>
                 {familiesCatalog.map((f) => (
                   <option key={f.family_en} value={f.family_en}>
-                    {f.family_es} ({f.family_en}) — {f.count}
+                    {localized(f.family_es, f.family_en)}{language === 'es' && f.family_es !== f.family_en ? ` (${f.family_en})` : ''} — {f.count}
                   </option>
                 ))}
               </select>
             </div>
 
             <div className="field">
-              <label htmlFor="search-variantQuery">Variante / Subvariante</label>
+              <label htmlFor="search-variantQuery">{t('Variante / Subvariante')}</label>
               <input
                 id="search-variantQuery" value={variantQuery}
                 onChange={(e) => setVariantQuery(e.target.value)}
-                placeholder="Ej. Avance, Dragón, Mieses..."
+                placeholder={t('Ej. Avance, Dragón, Mieses...')}
               />
             </div>
 
             <div className="field">
-              <label htmlFor="search-ecoFilter">Código ECO</label>
+              <label htmlFor="search-ecoFilter">{t('Código ECO')}</label>
               <input
                 id="search-ecoFilter" value={ecoFilter}
                 onChange={(e) => setEcoFilter(e.target.value)}
-                placeholder="Ej. B12, C26, D00"
+                placeholder={t('Ej. B12, C26, D00')}
               />
             </div>
 
             <div className="field">
-              <label htmlFor="search-color">Color de Hikaru</label>
+              <label htmlFor="search-color">{t('Color de Hikaru')}</label>
               <select id="search-color" value={color} onChange={(e) => setColor(e.target.value)}>
-                <option value="">Ambos colores</option>
-                <option value="white">Blancas</option>
-                <option value="black">Negras</option>
+                <option value="">{t('Ambos colores')}</option>
+                <option value="white">{t('Blancas')}</option>
+                <option value="black">{t('Negras')}</option>
               </select>
             </div>
 
             <div className="field">
-              <label htmlFor="search-role">Rol en la apertura</label>
+              <label htmlFor="search-role">{t('Rol en la apertura')}</label>
               <select id="search-role" value={role} onChange={(e) => setRole(e.target.value)}>
-                <option value="">Cualquier rol</option>
-                <option value="hikaru_plays">{OPENING_ROLE_LABELS.hikaru_plays}</option>
-                <option value="hikaru_faces">{OPENING_ROLE_LABELS.hikaru_faces}</option>
-                <option value="mutual">{OPENING_ROLE_LABELS.mutual}</option>
+                <option value="">{t('Cualquier rol')}</option>
+                <option value="hikaru_plays">{t(OPENING_ROLE_LABELS.hikaru_plays)}</option>
+                <option value="hikaru_faces">{t(OPENING_ROLE_LABELS.hikaru_faces)}</option>
+                <option value="mutual">{t(OPENING_ROLE_LABELS.mutual)}</option>
               </select>
             </div>
 
             <div className="field">
-              <span className="meta-k" id="search-minHikaruElo">ELO Hikaru (mín / máx)</span>
+              <span className="meta-k" id="search-minHikaruElo">{t('ELO Hikaru (mín / máx)')}</span>
               <div className="dual-input" role="group" aria-labelledby="search-minHikaruElo">
-                <input type="number" aria-label="ELO mínimo de Hikaru" value={minHikaruElo} onChange={(e) => setMinHikaruElo(e.target.value)} placeholder="Mín" />
-                <input type="number" aria-label="ELO máximo de Hikaru" value={maxHikaruElo} onChange={(e) => setMaxHikaruElo(e.target.value)} placeholder="Máx" />
+                <input type="number" aria-label={t('ELO mínimo de Hikaru')} value={minHikaruElo} onChange={(e) => setMinHikaruElo(e.target.value)} placeholder={t('Mín')} />
+                <input type="number" aria-label={t('ELO máximo de Hikaru')} value={maxHikaruElo} onChange={(e) => setMaxHikaruElo(e.target.value)} placeholder={t('Máx')} />
               </div>
             </div>
 
             <div className="field">
-              <label htmlFor="search-episodeFilter">Episodio</label>
+              <label htmlFor="search-episodeFilter">{t('Episodio')}</label>
               <select id="search-episodeFilter" value={episodeFilter} onChange={(e) => setEpisodeFilter(e.target.value)}>
-                <option value="">Todos los episodios ({episodes.length})</option>
+                <option value="">{t('Todos los episodios (')}{episodes.length})</option>
                 {episodes.map((e) => (
                   <option key={e.video_id} value={e.video_id}>
                     {e.episode_label || '?'} — {e.title.slice(0, 48)}
@@ -261,51 +263,51 @@ export function SearchTab({
             </div>
 
             <div className="field">
-              <span className="meta-k" id="search-dateFrom">Fecha publicación (desde / hasta)</span>
+              <span className="meta-k" id="search-dateFrom">{t('Fecha publicación (desde / hasta)')}</span>
               <div className="dual-input" role="group" aria-labelledby="search-dateFrom">
-                <input type="date" aria-label="Fecha de publicación desde" value={dateFrom} onChange={(e) => setDateFrom(e.target.value)} />
-                <input type="date" aria-label="Fecha de publicación hasta" value={dateTo} onChange={(e) => setDateTo(e.target.value)} />
+                <input type="date" aria-label={t('Fecha de publicación desde')} value={dateFrom} onChange={(e) => setDateFrom(e.target.value)} />
+                <input type="date" aria-label={t('Fecha de publicación hasta')} value={dateTo} onChange={(e) => setDateTo(e.target.value)} />
               </div>
             </div>
 
             <div className="field">
-              <label htmlFor="search-outcome">Resultado</label>
+              <label htmlFor="search-outcome">{t('Resultado')}</label>
               <select id="search-outcome" value={outcome} onChange={(e) => setOutcome(e.target.value)}>
-                <option value="">Todos</option>
-                <option value="win">Victoria de Hikaru</option>
-                <option value="loss">Derrota de Hikaru</option>
-                <option value="draw">Tablas</option>
+                <option value="">{t('Todos')}</option>
+                <option value="win">{t('Victoria de Hikaru')}</option>
+                <option value="loss">{t('Derrota de Hikaru')}</option>
+                <option value="draw">{t('Tablas')}</option>
               </select>
             </div>
 
             <div className="field">
-              <label htmlFor="search-timeControl">Control de tiempo</label>
+              <label htmlFor="search-timeControl">{t('Control de tiempo')}</label>
               <select id="search-timeControl" value={timeControl} onChange={(e) => setTimeControl(e.target.value)}>
-                <option value="">Todos</option>
+                <option value="">{t('Todos')}</option>
                 {timeControls.map((tc) => (
                   <option key={tc} value={tc}>
-                    {tc === '600' ? '10+0 Rápidas (600s)' : tc}
+                    {tc === '600' ? t('10+0 Rápidas (600s)') : tc}
                   </option>
                 ))}
               </select>
             </div>
 
             <div className="field">
-              <label htmlFor="search-matchStatus">Identidad de la partida</label>
+              <label htmlFor="search-matchStatus">{t('Identidad de la partida')}</label>
               <select id="search-matchStatus" value={matchStatus} onChange={(e) => setMatchStatus(e.target.value)}>
-                <option value="">Cualquier estado</option>
+                <option value="">{t('Cualquier estado')}</option>
                 {Object.entries(MATCH_STATUS_META).map(([value, { label }]) => (
-                  <option key={value} value={value}>{label}</option>
+                  <option key={value} value={value}>{t(label)}</option>
                 ))}
               </select>
             </div>
 
             <div className="field">
-              <label htmlFor="search-timestampStatus">Minuto del vídeo</label>
+              <label htmlFor="search-timestampStatus">{t('Minuto del vídeo')}</label>
               <select id="search-timestampStatus" value={timestampStatus} onChange={(e) => setTimestampStatus(e.target.value)}>
-                <option value="">Cualquier estado</option>
+                <option value="">{t('Cualquier estado')}</option>
                 {Object.entries(TS_STATUS_META).map(([value, { label }]) => (
-                  <option key={value} value={value}>{label}</option>
+                  <option key={value} value={value}>{t(label)}</option>
                 ))}
               </select>
             </div>
@@ -315,10 +317,11 @@ export function SearchTab({
             <div className="selected-chips">
               {selectedFamilies.map((f) => {
                 const meta = familiesCatalog.find((x) => x.family_en === f);
+                const name = localized(meta?.family_es, f);
                 return (
                   <span key={f} className="active-chip">
-                    {meta ? meta.family_es : f}
-                    <button type="button" onClick={() => removeFamily(f)} aria-label={`Quitar ${f}`}>
+                    {name}
+                    <button type="button" onClick={() => removeFamily(f)} aria-label={t('Quitar {family}', { family: name })}>
                       <X size={13} />
                     </button>
                   </span>
@@ -334,7 +337,7 @@ export function SearchTab({
                 checked={includeSpecial}
                 onChange={(e) => setIncludeSpecial(e.target.checked)}
               />
-              Mostrar también ejemplos de terceros (Ep. #7 Phil Gordon), hipotéticas y abortadas
+              {t('Mostrar también ejemplos de terceros (Ep. #7 Phil Gordon), hipotéticas y abortadas')}
             </label>
           </div>
         </details>
@@ -342,10 +345,10 @@ export function SearchTab({
 
       <div className="results-toolbar">
         <div>
-          <strong>{filtered.length}</strong> {filtered.length === 1 ? 'resultado' : 'resultados'}
+          <strong>{filtered.length}</strong> {filtered.length === 1 ? t('resultado') : t('resultados')}
         </div>
         <div className="export-buttons">
-          <span className="meta-k">Exportar búsqueda:</span>
+          <span className="meta-k">{t('Exportar búsqueda:')}</span>
           <button type="button" className="btn btn-ghost btn-xs" onClick={() => exportAppearancesCsv(filtered)}>
             <Download size={13} /> CSV
           </button>
@@ -356,28 +359,30 @@ export function SearchTab({
             <Download size={13} /> PGN
           </button>
           <span className="divider">|</span>
-          <span className="meta-k">Colección completa:</span>
+          <span className="meta-k">{t('Colección completa:')}</span>
           <a className="btn btn-ghost btn-xs" href="./data/slowkaru_all.csv" download>CSV</a>
           <a className="btn btn-ghost btn-xs" href="./data/slowkaru_all.json" download>JSON</a>
-          <button type="button" className="btn btn-ghost btn-xs" aria-label="Descargar colección PGN" disabled={exportingPgn} onClick={downloadCollection}>
-            {exportingPgn ? 'Preparando PGN…' : 'PGN'}
+          <button type="button" className="btn btn-ghost btn-xs" aria-label={t('Descargar colección PGN')} disabled={exportingPgn} onClick={downloadCollection}>
+            {exportingPgn ? t('Preparando PGN…') : 'PGN'}
           </button>
           <a className="btn btn-ghost btn-xs" href="./data/slowkaru.db" download>
-            <Database size={13} /> SQLite (base de auditoría)
+            <Database size={13} />{' ' + t('SQLite (base de auditoría)')}
           </a>
         </div>
       </div>
 
       <p className="muted-sm download-note">
-        La base SQLite contiene {coverage.games_total_chesscom} partidas de Chess.com,
-        incluidas {coverage.games_unused_excluded_from_catalog} fuera del catálogo.
+        {t('La base SQLite contiene {total} partidas de Chess.com, incluidas {excluded} fuera del catálogo.', {
+          total: coverage.games_total_chesscom,
+          excluded: coverage.games_unused_excluded_from_catalog,
+        })}
       </p>
 
-      {pgnError && <p className="error-inline" role="alert">No se pudo descargar la colección PGN. Vuelve a intentarlo.</p>}
+      {pgnError && <p className="error-inline" role="alert">{t('No se pudo descargar la colección PGN. Vuelve a intentarlo.')}</p>}
 
       {filtered.length === 0 ? (
         <div className="empty-box">
-          No hay partidas que coincidan con estos filtros. Prueba a ampliar el rango de ELO o limpiar los filtros.
+          {t('No hay partidas que coincidan con estos filtros. Prueba a ampliar el rango de ELO o limpiar los filtros.')}
         </div>
       ) : (
         <GameResults items={filtered} onOpenBoard={onOpenBoard} layout="cards-grid" />

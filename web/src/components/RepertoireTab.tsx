@@ -1,3 +1,5 @@
+import { formatRepertoireLine, presetLabels, repertoireLineLabel } from '../i18n/catalogText';
+import { useLanguage } from '../i18n/LanguageProvider';
 import { useEffect, useRef, useState } from 'react';
 import { Bookmark, Plus, RotateCcw, Trash2 } from 'lucide-react';
 import type { Appearance, FamilyCatalogItem, RepertoireItem } from '../types';
@@ -16,7 +18,7 @@ const STORAGE_KEY = 'slowkaru_personal_repertoire_v1';
 const DEFAULT_PRESET: RepertoireItem[] = [
   {
     id: 'preset-ruy-lopez',
-    label: 'Ruy López con blancas (600–1000)',
+    label: presetLabels['preset-ruy-lopez'],
     family_en: 'Ruy Lopez',
     family_es: 'Apertura Española (Ruy López)',
     hikaru_color: 'white',
@@ -26,7 +28,7 @@ const DEFAULT_PRESET: RepertoireItem[] = [
   },
   {
     id: 'preset-vienna',
-    label: 'Apertura Vienesa con blancas (600–1000)',
+    label: presetLabels['preset-vienna'],
     family_en: 'Vienna Game',
     family_es: 'Apertura Vienesa',
     hikaru_color: 'white',
@@ -36,7 +38,7 @@ const DEFAULT_PRESET: RepertoireItem[] = [
   },
   {
     id: 'preset-caro-kann',
-    label: 'Caro-Kann con negras contra e4 (600–1000)',
+    label: presetLabels['preset-caro-kann'],
     family_en: 'Caro-Kann Defense',
     family_es: 'Defensa Caro-Kann',
     hikaru_color: 'black',
@@ -46,7 +48,7 @@ const DEFAULT_PRESET: RepertoireItem[] = [
   },
   {
     id: 'preset-kid',
-    label: 'India de Rey con negras contra d4 (600–1000)',
+    label: presetLabels['preset-kid'],
     family_en: "King's Indian Defense",
     family_es: 'Defensa India de Rey',
     hikaru_color: 'black',
@@ -61,6 +63,7 @@ export function RepertoireTab({
   familiesCatalog,
   onOpenBoard,
 }: RepertoireTabProps) {
+  const { t, language, localized } = useLanguage();
   const [items, setItems] = useState<RepertoireItem[]>(() => {
     try {
       const raw = localStorage.getItem(STORAGE_KEY);
@@ -115,7 +118,7 @@ export function RepertoireTab({
     const maxE = newMaxElo ? parseInt(newMaxElo, 10) : null;
     const item: RepertoireItem = {
       id: `custom-${Date.now()}`,
-      label: `${meta ? meta.family_es : newFam} (${newColor === 'white' ? 'Blancas' : 'Negras'}${minE || maxE ? `, ${minE ?? 0}–${maxE ?? '∞'}` : ''})`,
+      label: formatRepertoireLine(meta?.family_es ?? newFam, newColor === 'white' ? 'Blancas' : 'Negras', minE, maxE),
       family_en: newFam,
       family_es: meta ? meta.family_es : newFam,
       hikaru_color: newColor,
@@ -140,6 +143,7 @@ export function RepertoireTab({
   }
 
   const activeLine = items.find((x) => x.id === selectedId) || items[0] || null;
+  const activeFamily = localized(activeLine?.family_es, activeLine?.family_en);
   const activeMatches = activeLine ? matchForLine(activeLine, ignoreEloLimit) : [];
   const allEloMatches = activeLine ? matchForLine(activeLine, true) : [];
 
@@ -147,7 +151,7 @@ export function RepertoireTab({
     <section className="repertoire-layout">
       <div className="panel">
         <div className="panel-title-row">
-          <h2><Bookmark size={17} /> Mi repertorio personal</h2>
+          <h2><Bookmark size={17} />{' ' + t('Mi repertorio personal')}</h2>
           <div className="rep-heading-actions">
             {items.length > 0 && (
               <button
@@ -159,40 +163,41 @@ export function RepertoireTab({
                   setReviewing(true);
                 }}
               >
-                Repasar con tarjetas
+                {t('Repasar con tarjetas')}
               </button>
             )}
             <button type="button" className="btn btn-ghost btn-xs" onClick={resetPreset}>
-              <RotateCcw size={13} /> Restaurar preset 600–1000
+              <RotateCcw size={13} />{' ' + t('Restaurar preset 600–1000')}
             </button>
           </div>
         </div>
         <p className="muted-sm">
-          Guardado automáticamente en tu navegador (<code>localStorage</code>). Este repertorio solo
-          personaliza accesos rápidos de estudio y no oculta ninguna partida del resto del explorador.
+          {t('Guardado automáticamente en tu navegador. Usa tu repertorio para acceder rápidamente a las aperturas que estudias.')}
         </p>
 
         <div className="rep-list">
           {items.map((line) => {
             const countStrict = matchForLine(line, false).length;
             const countAll = matchForLine(line, true).length;
+            const label = repertoireLineLabel(line, language, t);
+            const white = line.hikaru_color === 'white';
             return (
               <div
                 key={line.id}
                 className={`rep-item ${activeLine?.id === line.id ? 'active' : ''}`}
               >
                 <button type="button" className="rep-item-main" aria-pressed={activeLine?.id === line.id} onClick={() => setSelectedId(line.id)}>
-                  <strong>{line.label}</strong>
+                  <strong>{label}</strong>
                   <span className="muted-sm">
-                    {line.hikaru_color === 'white' ? '♔ Blancas' : '♚ Negras'} ·{' '}
-                    <b>{countStrict}</b> en rango ELO ({countAll} en toda la serie)
+                    {white ? '♔' : '♚'} {t(white ? 'Blancas' : 'Negras')} ·{' '}
+                    {t('{count} en rango ELO ({total} en toda la serie)', { count: countStrict, total: countAll })}
                   </span>
                 </button>
                 <button
                   type="button"
                   className="icon-btn"
                   onClick={() => removeLine(line.id)}
-                  aria-label={`Eliminar ${line.label}`}
+                  aria-label={t('Eliminar {line}', { line: label })}
                 >
                   <Trash2 size={14} />
                 </button>
@@ -202,23 +207,23 @@ export function RepertoireTab({
         </div>
 
         <div className="rep-add-box">
-          <h3>Añadir apertura al repertorio</h3>
+          <h3>{t('Añadir apertura al repertorio')}</h3>
           <div className="rep-add-grid">
-            <select aria-label="Familia de apertura" value={newFam} onChange={(e) => setNewFam(e.target.value)}>
+            <select aria-label={t('Familia de apertura')} value={newFam} onChange={(e) => setNewFam(e.target.value)}>
               {familiesCatalog.map((f) => (
                 <option key={f.family_en} value={f.family_en}>
-                  {f.family_es} ({f.count})
+                  {localized(f.family_es, f.family_en)} ({f.count})
                 </option>
               ))}
             </select>
-            <select aria-label="Color de Hikaru" value={newColor} onChange={(e) => setNewColor(e.target.value as 'white' | 'black')}>
-              <option value="white">Hikaru con blancas</option>
-              <option value="black">Hikaru con negras</option>
+            <select aria-label={t('Color de Hikaru')} value={newColor} onChange={(e) => setNewColor(e.target.value as 'white' | 'black')}>
+              <option value="white">{t('Hikaru con blancas')}</option>
+              <option value="black">{t('Hikaru con negras')}</option>
             </select>
-            <input type="number" aria-label="ELO mínimo del rival" value={newMinElo} onChange={(e) => setNewMinElo(e.target.value)} placeholder="ELO mín" />
-            <input type="number" aria-label="ELO máximo del rival" value={newMaxElo} onChange={(e) => setNewMaxElo(e.target.value)} placeholder="ELO máx" />
+            <input type="number" aria-label={t('ELO mínimo del rival')} value={newMinElo} onChange={(e) => setNewMinElo(e.target.value)} placeholder={t('ELO mín')} />
+            <input type="number" aria-label={t('ELO máximo del rival')} value={newMaxElo} onChange={(e) => setNewMaxElo(e.target.value)} placeholder={t('ELO máx')} />
             <button type="button" className="btn btn-primary" onClick={addLine}>
-              <Plus size={14} /> Añadir
+              <Plus size={14} />{' ' + t('Añadir')}
             </button>
           </div>
         </div>
@@ -229,10 +234,10 @@ export function RepertoireTab({
           <>
             <div className="panel-title-row">
               <div>
-                <h2>{activeLine.label}</h2>
+                <h2>{repertoireLineLabel(activeLine, language, t)}</h2>
                 <div className="muted-sm">
-                  {activeLine.family_es} ({activeLine.family_en}) ·{' '}
-                  {activeMatches.length} partidas mostradas ({allEloMatches.length} en todos los niveles)
+                  {activeFamily}{language === 'es' && activeFamily !== activeLine.family_en ? ` (${activeLine.family_en})` : ''} ·{' '}
+                  {activeMatches.length}{' ' + t('partidas mostradas (')}{allEloMatches.length}{' ' + t('en todos los niveles)')}
                 </div>
               </div>
               <label className="checkbox-label">
@@ -241,19 +246,21 @@ export function RepertoireTab({
                   checked={ignoreEloLimit}
                   onChange={(e) => setIgnoreEloLimit(e.target.checked)}
                 />
-                Mostrar todos los ELOs ({allEloMatches.length})
+                {t('Mostrar todos los ELOs (')}{allEloMatches.length})
               </label>
             </div>
 
             {activeMatches.length === 0 ? (
               <div className="empty-box">
-                No hay partidas de <b>{activeLine.family_es}</b> con{' '}
-                {activeLine.hikaru_color === 'white' ? 'blancas' : 'negras'} dentro del rango{' '}
-                {activeLine.min_opp_elo ?? 0}–{activeLine.max_opp_elo ?? '∞'} ELO.
+                {t('No hay partidas de {family} con {color} dentro del rango {range} ELO.', {
+                  family: activeFamily,
+                  color: t(activeLine.hikaru_color === 'white' ? 'blancas' : 'negras'),
+                  range: `${activeLine.min_opp_elo ?? 0}–${activeLine.max_opp_elo ?? '∞'}`,
+                })}
                 {allEloMatches.length > 0 && (
                   <div style={{ marginTop: 10 }}>
                     <button type="button" className="btn btn-secondary" onClick={() => setIgnoreEloLimit(true)}>
-                      Ver las {allEloMatches.length} partidas de esta apertura en todos los ELOs
+                      {t('Ver las {count} partidas de esta apertura en todos los ELOs', { count: allEloMatches.length })}
                     </button>
                   </div>
                 )}
@@ -267,7 +274,7 @@ export function RepertoireTab({
             )}
           </>
         ) : (
-          <div className="empty-box">Añade una apertura a tu repertorio para comenzar.</div>
+          <div className="empty-box">{t('Añade una apertura a tu repertorio para comenzar.')}</div>
         )}
       </div>
     </section>
