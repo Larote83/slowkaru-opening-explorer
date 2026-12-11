@@ -43,6 +43,9 @@ export function GameCard({ item, onOpenBoard }: GameCardProps) {
             <span className={`color-pill ${item.hikaru_color === 'white' ? 'pill-white' : 'pill-black'}`}>
               Hikaru: {item.hikaru_color === 'white' ? 'blancas' : item.hikaru_color === 'black' ? 'negras' : 'color sin indicar'}
             </span>
+            {item.opponent_elo !== null && (
+              <span className="badge badge-muted">Rival: {item.opponent_elo} ELO</span>
+            )}
             {isSpecial && (
               <span className="badge badge-warn">{APPEARANCE_TYPE_LABEL[item.appearance_type]}</span>
             )}
@@ -62,10 +65,8 @@ export function GameCard({ item, onOpenBoard }: GameCardProps) {
           <span className="meta-v">{OPENING_ROLE_LABELS[item.opening_role ?? 'neutral']}</span>
         </div>
         <div>
-          <span className="meta-k">ELO:</span>{' '}
-          <span className="meta-v">
-            Hikaru <b>{item.hikaru_elo ?? '—'}</b> vs Rival <b>{item.opponent_elo ?? '—'}</b>
-          </span>
+          <span className="meta-k">ELO de Hikaru:</span>{' '}
+          <span className="meta-v"><b>{item.hikaru_elo ?? '—'}</b></span>
         </div>
         <div>
           <span className="meta-k">Resultado:</span>{' '}
