@@ -1,8 +1,10 @@
+import { useLanguage } from '../i18n/LanguageProvider';
 import { useState } from 'react';
 import { Link2 } from 'lucide-react';
 import { makePositionLink, type SharedPosition } from '../utils/positionLink';
 
 export function CopyPositionLink(position: SharedPosition) {
+  const { t } = useLanguage();
   const [copy, setCopy] = useState<(SharedPosition & { manualUrl?: string }) | null>(null);
   const feedback = copy?.fen === position.fen && copy.orientation === position.orientation ? copy : null;
 
@@ -19,18 +21,18 @@ export function CopyPositionLink(position: SharedPosition) {
   return (
     <div className="position-share">
       <button type="button" className="btn btn-ghost" onClick={copyLink}>
-        <Link2 aria-hidden="true" size={16} /> Copiar enlace
+        <Link2 aria-hidden="true" size={16} />{' ' + t('Copiar enlace')}
       </button>
       {feedback && (
         <p className="muted-sm" role="status">
-          {feedback.manualUrl ? 'Selecciona el enlace y cópialo.' : 'Enlace copiado.'}
+          {feedback.manualUrl ? t('Selecciona el enlace y cópialo.') : t('Enlace copiado.')}
         </p>
       )}
       {feedback?.manualUrl && (
         <input
           type="text"
           inputMode="none"
-          aria-label="Enlace a esta posición"
+          aria-label={t('Enlace a esta posición')}
           value={feedback.manualUrl}
           readOnly
           onFocus={(event) => event.currentTarget.select()}

@@ -1,3 +1,5 @@
+import type { Message, Translate } from '../i18n/messages';
+import { useLanguage } from '../i18n/LanguageProvider';
 import { useId, useRef, useState, type FormEvent } from 'react';
 import { ALL_ELO, parseEloRange, type EloRange } from '../utils/elo';
 
@@ -25,20 +27,21 @@ function rangeKey(range: EloRange): string {
   return `${range.min ?? ''}:${range.max ?? ''}`;
 }
 
-function rangeLabel({ min, max }: EloRange): string {
+function rangeLabel({ min, max }: EloRange, t: Translate): string {
   if (min !== null && max !== null) return `${min}–${max}`;
-  if (min !== null) return `${min} o más`;
-  if (max !== null) return max === 799 ? 'Menos de 800' : `Hasta ${max}`;
-  return 'Cualquier ELO';
+  if (min !== null) return t('{min} o más', { min });
+  if (max !== null) return max === 799 ? t('Menos de 800') : t('Hasta {max}', { max });
+  return t('Cualquier ELO');
 }
 
 type Editor = { mode: 'range' | 'level'; min: string; max: string };
 
 export function RivalEloFilter({ range, bands, myLevel, onChange, onSaveMyLevel }: RivalEloFilterProps) {
+  const { t } = useLanguage();
   const id = useId();
   const [editor, setEditor] = useState<Editor | null>(null);
-  const [error, setError] = useState('');
-  const [notice, setNotice] = useState('');
+  const [error, setError] = useState<Message | ''>('');
+  const [notice, setNotice] = useState<Message | ''>('');
   const editorTrigger = useRef<HTMLElement | null>(null);
   const currentKey = rangeKey(range);
   const choices = [ALL_ELO, ...bands, ...broadRanges];
@@ -82,7 +85,7 @@ export function RivalEloFilter({ range, bands, myLevel, onChange, onSaveMyLevel 
     <div className="rival-elo-filter">
       <div className="rival-elo-controls">
         <div className="rival-elo-picker">
-          <label className="meta-k" htmlFor={id}>ELO del rival</label>
+          <label className="meta-k" htmlFor={id}>{t('ELO del rival')}</label>
           <select
             id={id}
             value={editor?.mode === 'range' ? 'custom' : currentKey}
@@ -96,15 +99,15 @@ export function RivalEloFilter({ range, bands, myLevel, onChange, onSaveMyLevel 
               }
             }}
           >
-            <option value={rangeKey(ALL_ELO)}>Cualquier ELO</option>
-            {!knownRange && <option value={currentKey}>{rangeLabel(range)}</option>}
-            <optgroup label="Tramos de 200 puntos">
-              {bands.map((band) => <option key={rangeKey(band)} value={rangeKey(band)}>{rangeLabel(band)}</option>)}
+            <option value={rangeKey(ALL_ELO)}>{t('Cualquier ELO')}</option>
+            {!knownRange && <option value={currentKey}>{rangeLabel(range, t)}</option>}
+            <optgroup label={t('Tramos de 200 puntos')}>
+              {bands.map((band) => <option key={rangeKey(band)} value={rangeKey(band)}>{rangeLabel(band, t)}</option>)}
             </optgroup>
-            <optgroup label="Rangos amplios">
-              {broadRanges.map((band) => <option key={rangeKey(band)} value={rangeKey(band)}>{rangeLabel(band)}</option>)}
+            <optgroup label={t('Rangos amplios')}>
+              {broadRanges.map((band) => <option key={rangeKey(band)} value={rangeKey(band)}>{rangeLabel(band, t)}</option>)}
             </optgroup>
-            <option value="custom">Rango personalizado…</option>
+            <option value="custom">{t('Rango personalizado…')}</option>
           </select>
         </div>
         <button
@@ -120,20 +123,20 @@ export function RivalEloFilter({ range, bands, myLevel, onChange, onSaveMyLevel 
             }
           }}
         >
-          Mi nivel
+          {t('Mi nivel')}
         </button>
         {myLevel && (
           <button type="button" className="btn btn-ghost" onClick={(event) => openEditor('level', myLevel, event.currentTarget)}>
-            Editar mi nivel
+            {t('Editar mi nivel')}
           </button>
         )}
       </div>
       {editor && (
-        <form className="rival-elo-editor" onSubmit={submitRange} aria-label={editor.mode === 'level' ? 'Mi nivel' : 'Rango personalizado'}>
-          {editor.mode === 'level' && <p className="muted-sm">Tu rango se guarda en este navegador.</p>}
+        <form className="rival-elo-editor" onSubmit={submitRange} aria-label={editor.mode === 'level' ? t('Mi nivel') : t('Rango personalizado')}>
+          {editor.mode === 'level' && <p className="muted-sm">{t('Tu rango se guarda en este navegador.')}</p>}
           <div className="dual-input">
             <label>
-              <span className="meta-k">ELO mínimo del rival</span>
+              <span className="meta-k">{t('ELO mínimo del rival')}</span>
               <input
                 type="text"
                 inputMode="numeric"
@@ -142,7 +145,7 @@ export function RivalEloFilter({ range, bands, myLevel, onChange, onSaveMyLevel 
               />
             </label>
             <label>
-              <span className="meta-k">ELO máximo del rival</span>
+              <span className="meta-k">{t('ELO máximo del rival')}</span>
               <input
                 type="text"
                 inputMode="numeric"
@@ -151,16 +154,16 @@ export function RivalEloFilter({ range, bands, myLevel, onChange, onSaveMyLevel 
               />
             </label>
           </div>
-          {error && <p className="error-inline" role="alert">{error}</p>}
+          {error && <p className="error-inline" role="alert">{t(error)}</p>}
           <div className="rival-elo-controls">
             <button type="submit" className="btn btn-secondary">
-              {editor.mode === 'level' ? 'Guardar mi nivel' : 'Aplicar rango'}
+              {editor.mode === 'level' ? t('Guardar mi nivel') : t('Aplicar rango')}
             </button>
-            <button type="button" className="btn btn-ghost" onClick={closeEditor}>Cancelar</button>
+            <button type="button" className="btn btn-ghost" onClick={closeEditor}>{t('Cancelar')}</button>
           </div>
         </form>
       )}
-      {notice && <p className="muted-sm" role="status">{notice}</p>}
+      {notice && <p className="muted-sm" role="status">{t(notice)}</p>}
     </div>
   );
 }

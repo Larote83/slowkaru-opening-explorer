@@ -1,3 +1,4 @@
+import { useLanguage } from '../i18n/LanguageProvider';
 import { useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { Chess } from 'chess.js';
 import type { Key } from '@lichess-org/chessground/types';
@@ -15,6 +16,7 @@ interface PgnModalProps {
 }
 
 export function PgnModal({ item, onClose }: PgnModalProps) {
+  const { t, localized } = useLanguage();
   const online = useContext(OnlineContext);
   const dialogRef = useRef<HTMLDialogElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
@@ -86,13 +88,13 @@ export function PgnModal({ item, onClose }: PgnModalProps) {
         <div className="modal-header">
           <div>
             <div className="ep-pill">Ep. {item.episode_label} · {formatTime(item.game_start_sec)}</div>
-            <h2 id="pgn-title">{item.full_name_es || item.full_name_en || 'Partida'}</h2>
+            <h2 id="pgn-title">{localized(item.full_name_es, item.full_name_en) || t('Partida')}</h2>
             <div className="muted-sm">
-              Hikaru ({item.hikaru_color === 'white' ? 'Blancas' : 'Negras'}, {item.hikaru_elo ?? '?'}) vs{' '}
-              {item.opponent_username || 'Rival'} ({item.opponent_elo ?? '?'}) · {item.result || '*'}
+              Hikaru ({item.hikaru_color === 'white' ? t('Blancas') : t('Negras')}, {item.hikaru_elo ?? '?'}) vs{' '}
+              {item.opponent_username || t('Rival')} ({item.opponent_elo ?? '?'}) · {item.result || '*'}
             </div>
           </div>
-          <button ref={closeRef} type="button" className="icon-btn" onClick={onClose} aria-label="Cerrar">
+          <button ref={closeRef} type="button" className="icon-btn" onClick={onClose} aria-label={t('Cerrar')}>
             <X size={18} />
           </button>
         </div>
@@ -105,16 +107,16 @@ export function PgnModal({ item, onClose }: PgnModalProps) {
               lastMove={current.lastMove}
             />
             <div className="board-controls">
-              <button type="button" className="btn btn-ghost" onClick={() => setPly(0)} aria-label="Primera posición"><ChevronsLeft size={16} /></button>
-              <button type="button" className="btn btn-ghost" onClick={() => setPly((p) => Math.max(0, p - 1))} aria-label="Jugada anterior"><ChevronLeft size={16} /></button>
-              <span className="ply-counter" role="status">Jugada {ply} / {timeline.length - 1}</span>
-              <button type="button" className="btn btn-ghost" onClick={() => setPly((p) => Math.min(timeline.length - 1, p + 1))} aria-label="Jugada siguiente"><ChevronRight size={16} /></button>
-              <button type="button" className="btn btn-ghost" onClick={() => setPly(timeline.length - 1)} aria-label="Última posición"><ChevronsRight size={16} /></button>
+              <button type="button" className="btn btn-ghost" onClick={() => setPly(0)} aria-label={t('Primera posición')}><ChevronsLeft size={16} /></button>
+              <button type="button" className="btn btn-ghost" onClick={() => setPly((p) => Math.max(0, p - 1))} aria-label={t('Jugada anterior')}><ChevronLeft size={16} /></button>
+              <span className="ply-counter" role="status">{t('Jugada') + ' '}{ply} / {timeline.length - 1}</span>
+              <button type="button" className="btn btn-ghost" onClick={() => setPly((p) => Math.min(timeline.length - 1, p + 1))} aria-label={t('Jugada siguiente')}><ChevronRight size={16} /></button>
+              <button type="button" className="btn btn-ghost" onClick={() => setPly(timeline.length - 1)} aria-label={t('Última posición')}><ChevronsRight size={16} /></button>
               <button
                 type="button"
                 className="btn btn-ghost"
                 onClick={() => setOrientation((o) => (o === 'white' ? 'black' : 'white'))}
-                aria-label="Girar tablero"
+                aria-label={t('Girar tablero')}
               >
                 <RotateCw size={15} />
               </button>
@@ -139,12 +141,12 @@ export function PgnModal({ item, onClose }: PgnModalProps) {
             </div>
 
             {!online && item.youtube_game_url && (
-              <p className="muted-sm" role="status">Sin conexión. El vídeo de YouTube requiere Internet.</p>
+              <p className="muted-sm" role="status">{t('Sin conexión. El vídeo de YouTube requiere Internet.')}</p>
             )}
             <div className="modal-footer-actions">
               {item.youtube_game_url && (
                 <VideoLink href={item.youtube_game_url} className="btn btn-primary">
-                  <Play size={15} /> Ver en YouTube ({formatTime(item.game_start_sec)})
+                  <Play size={15} />{' ' + t('Ver en YouTube (')}{formatTime(item.game_start_sec)})
                 </VideoLink>
               )}
               <button
@@ -152,7 +154,7 @@ export function PgnModal({ item, onClose }: PgnModalProps) {
                 className="btn btn-secondary"
                 onClick={() => exportAppearancesPgn([item], `slowkaru_${item.episode_label.replace('#', 'ep')}_g${item.appearance_order}.pgn`)}
               >
-                <Download size={14} /> Descargar PGN
+                <Download size={14} />{' ' + t('Descargar PGN')}
               </button>
             </div>
           </div>

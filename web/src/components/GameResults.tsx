@@ -1,3 +1,4 @@
+import { useLanguage } from '../i18n/LanguageProvider';
 import { useState } from 'react';
 import type { Appearance } from '../types';
 import { GameCard } from './GameCard';
@@ -11,6 +12,7 @@ interface GameResultsProps {
 }
 
 export function GameResults({ items, onOpenBoard, layout }: GameResultsProps) {
+  const { t } = useLanguage();
   const [page, setPage] = useState({ items, index: 0 });
   const index = page.items === items ? page.index : 0;
   const pages = Math.ceil(items.length / PAGE_SIZE);
@@ -19,13 +21,13 @@ export function GameResults({ items, onOpenBoard, layout }: GameResultsProps) {
   return (
     <>
       {pages > 1 && (
-        <nav className="results-pagination" aria-label="Páginas de resultados">
+        <nav className="results-pagination" aria-label={t('Páginas de resultados')}>
           <button type="button" className="btn btn-ghost" disabled={index === 0} onClick={() => setPage({ items, index: index - 1 })}>
-            Anterior
+            {t('Anterior')}
           </button>
-          <span className="muted-sm" role="status">Página {index + 1} de {pages}</span>
+          <span className="muted-sm" role="status">{t('Página') + ' '}{index + 1}{' ' + t('de') + ' '}{pages}</span>
           <button type="button" className="btn btn-ghost" disabled={index + 1 >= pages} onClick={() => setPage({ items, index: index + 1 })}>
-            Siguiente
+            {t('Siguiente')}
           </button>
         </nav>
       )}

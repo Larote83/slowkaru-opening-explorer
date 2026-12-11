@@ -1,3 +1,4 @@
+import { useLanguage } from '../i18n/LanguageProvider';
 import { createContext, useContext, useEffect, useRef, useState, type PropsWithChildren } from 'react';
 import { ExternalLink } from 'lucide-react';
 import { formatTime } from '../utils/chessHelpers';
@@ -52,17 +53,18 @@ interface InlineVideoPlayerProps {
 }
 
 export function InlineVideoPlayer({ id, moments, moment, onSelect }: InlineVideoPlayerProps) {
+  const { t } = useLanguage();
   const section = useRef<HTMLElement>(null);
-  const momentTitle = `${moment.label} · ${formatTime(moment.seconds)}`;
+  const momentTitle = `${t(moment.label)} · ${formatTime(moment.seconds)}`;
 
   useEffect(() => {
     section.current?.scrollIntoView({ block: 'nearest' });
   }, []);
 
   return (
-    <section ref={section} id={id} className="card-inline-video" aria-label="Vídeo en la ficha">
+    <section ref={section} id={id} className="card-inline-video" aria-label={t('Vídeo en la ficha')}>
       {moments.length > 1 ? (
-        <div className="card-video-moments" role="group" aria-label="Punto de inicio del vídeo">
+        <div className="card-video-moments" role="group" aria-label={t('Punto de inicio del vídeo')}>
           {moments.map(({ label, seconds }) => (
             <button
               key={label}
@@ -71,7 +73,7 @@ export function InlineVideoPlayer({ id, moments, moment, onSelect }: InlineVideo
               aria-pressed={label === moment.label}
               onClick={() => onSelect(label)}
             >
-              {label} · {formatTime(seconds)}
+              {t(label)} · {formatTime(seconds)}
             </button>
           ))}
         </div>
@@ -84,7 +86,7 @@ export function InlineVideoPlayer({ id, moments, moment, onSelect }: InlineVideo
         referrerPolicy="strict-origin-when-cross-origin"
       />
       <VideoLink href={moment.href} className="btn btn-ghost">
-        <ExternalLink size={14} aria-hidden="true" /> Abrir en YouTube
+        <ExternalLink size={14} aria-hidden="true" />{' ' + t('Abrir en YouTube')}
       </VideoLink>
     </section>
   );
